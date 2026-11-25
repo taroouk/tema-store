@@ -10,6 +10,7 @@ import { useWishlistStore } from "@/stores/wishlist-store";
 import { priceForSize } from "@/lib/size-price";
 import { trackAddToCart } from "@/lib/meta-events";
 import { SizeGuide } from "@/components/product/size-guide";
+import { sizeChartFor } from "@/lib/size-charts";
 
 interface ProductInfoProps {
   product: Product;
@@ -38,6 +39,7 @@ export function ProductInfo({
   const toggle = useWishlistStore((state) => state.toggle);
 
   const inStock = product.stock > 0;
+  const sizeChart = sizeChartFor(product);
 
   const variantStock = (colorId: string, size: string) => {
     const v = product.variants?.find((x) => x.colorId === colorId && x.size === size);
@@ -113,7 +115,7 @@ export function ProductInfo({
             Size
           </p>
 
-          <SizeGuide category={product.category} />
+          {sizeChart && <SizeGuide key={product.id} chart={sizeChart} />}
         </div>
 
         <div className="flex flex-wrap gap-3">
