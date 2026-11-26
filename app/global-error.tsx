@@ -2,10 +2,10 @@
 
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   console.error(error);
 
@@ -24,17 +24,19 @@ export default function GlobalError({
           padding: "2rem",
         }}
       >
+        <title>Temporarily unavailable | Tema Label</title>
+
         <h1 style={{ fontSize: "2rem", fontWeight: 600 }}>
           Something went wrong
         </h1>
 
         <p style={{ color: "#6b7280", maxWidth: "28rem" }}>
-          A critical error occurred. Please try again.
+          We can&apos;t load the store right now. Please try again in a few minutes.
         </p>
 
         <button
           type="button"
-          onClick={reset}
+          onClick={() => retry()}
           style={{
             borderRadius: "9999px",
             backgroundColor: "#000",

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { audit } from "@/lib/admin/audit";
 import { withMessage } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/auth/session";
+import { logFailure } from "@/lib/log-failure";
 import { prisma } from "@/lib/prisma/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -31,12 +32,35 @@ export async function createAdmin(formData: FormData) {
     password: r.data.password,
     email_confirm: true,
   });
-  if (error || !data.user) redirect(withMessage(BACK, "error", error?.message ?? "Could not create user"));
+  if (error || !data.user) {
+    // Fixed messages: the provider's own text is not put in the page address.
+    const exists = /already|registered|exists/i.test(error?.message ?? "");
+    if (!exists) logFailure("create admin sign-in", error);
+    redirect(withMessage(BACK, "error", exists ? "A sign-in account with that email already exists" : "Could not create the sign-in account. Try again."));
+  }
 
-  await prisma.adminUser.create({
-    data: { id: data.user.id, email: r.data.email, name: r.data.name, role: r.data.role },
-  });
-  await audit(me, { action: "create", entity: "AdminUser", entityId: data.user.id, summary: `Added admin ${r.data.email} (${r.data.role})` });
+  const userId = data.user.id;
+  let saved = true;
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.adminUser.create({ data: { id: userId, email: r.data.email, name: r.data.name, role: r.data.role } });
+      await audit(me, { action: "create", entity: "AdminUser", entityId: userId, summary: `Added admin ${r.data.email} (${r.data.role})` }, tx);
+    });
+  } catch (e) {
+    logFailure("create admin record", e);
+    saved = false;
+  }
+  if (!saved) {
+    // Remove the sign-in account just made, so trying again works. (If the save did commit and only
+    // its reply was lost, the admin row stays without a sign-in: delete it and add the person again.)
+    let removed = false;
+    try {
+      removed = !(await supabase.auth.admin.deleteUser(userId)).error;
+    } catch (e) {
+      logFailure("remove orphan sign-in", e);
+    }
+    redirect(withMessage(BACK, "error", removed ? "The admin was not created. Try again." : "The admin was not created, but a sign-in account was left behind. Remove it in Supabase Authentication, then try again."));
+  }
   revalidatePath(BACK);
   redirect(withMessage(BACK, "ok", "Admin created"));
 }
@@ -56,19 +80,30 @@ export async function updateAdmin(id: string, formData: FormData) {
   }
   if (id === me.id && !isActive) redirect(withMessage(BACK, "error", "You cannot deactivate yourself"));
 
-  if (password) {
-    if (password.length < 10) redirect(withMessage(BACK, "error", "Password must be at least 10 characters"));
-    const { error } = await createAdminClient().auth.admin.updateUserById(id, { password });
-    if (error) redirect(withMessage(BACK, "error", error.message));
-  }
+  if (password && password.length < 10) redirect(withMessage(BACK, "error", "Password must be at least 10 characters"));
 
-  await prisma.adminUser.update({ where: { id }, data: { role: role.data, isActive } });
-  await audit(me, {
-    action: "update",
-    entity: "AdminUser",
-    entityId: id,
-    summary: `Updated ${target.email}: role ${role.data}, ${isActive ? "active" : "disabled"}${password ? ", password reset" : ""}`,
+  // Database first: if it fails, nothing at all has changed.
+  await prisma.$transaction(async (tx) => {
+    await tx.adminUser.update({ where: { id }, data: { role: role.data, isActive } });
+    await audit(me, { action: "update", entity: "AdminUser", entityId: id, summary: `Updated ${target.email}: role ${role.data}, ${isActive ? "active" : "disabled"}` }, tx);
   });
+
+  if (password) {
+    let changed = false;
+    try {
+      const { error } = await createAdminClient().auth.admin.updateUserById(id, { password });
+      if (error) logFailure("reset admin password", error);
+      changed = !error;
+    } catch (e) {
+      logFailure("reset admin password", e);
+    }
+    if (!changed) {
+      revalidatePath(BACK);
+      redirect(withMessage(BACK, "error", "Role and status were saved, but the password was NOT changed. Try the password again."));
+    }
+    // The password is already changed: a failed log entry must not report otherwise.
+    await audit(me, { action: "update", entity: "AdminUser", entityId: id, summary: `Reset password for ${target.email}` }).catch((e) => logFailure("audit password reset", e));
+  }
   revalidatePath(BACK);
   redirect(withMessage(BACK, "ok", "Admin updated"));
 }

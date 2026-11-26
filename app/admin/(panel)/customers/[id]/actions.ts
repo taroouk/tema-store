@@ -15,8 +15,10 @@ export async function saveCustomerNotes(id: string, formData: FormData) {
   const back = `/admin/customers/${id}`;
   if (!notes.success) redirect(withMessage(back, "error", "Notes are too long"));
 
-  const c = await prisma.customer.update({ where: { id }, data: { notes: notes.data || null } });
-  await audit(admin, { action: "update", entity: "Customer", entityId: id, summary: `Updated notes for ${c.email}` });
+  await prisma.$transaction(async (tx) => {
+    const c = await tx.customer.update({ where: { id }, data: { notes: notes.data || null } });
+    await audit(admin, { action: "update", entity: "Customer", entityId: id, summary: `Updated notes for ${c.email}` }, tx);
+  });
   revalidatePath(back);
   redirect(withMessage(back, "ok", "Notes saved"));
 }
@@ -24,8 +26,10 @@ export async function saveCustomerNotes(id: string, formData: FormData) {
 /** Removes the customer record. Their orders stay (they keep their own name, phone and address). */
 export async function deleteCustomer(id: string) {
   const admin = await requireAdmin("customers:view");
-  const c = await prisma.customer.delete({ where: { id } });
-  await audit(admin, { action: "delete", entity: "Customer", entityId: id, summary: `Deleted customer ${c.email ?? c.phone ?? c.name}` });
+  await prisma.$transaction(async (tx) => {
+    const c = await tx.customer.delete({ where: { id } });
+    await audit(admin, { action: "delete", entity: "Customer", entityId: id, summary: `Deleted customer ${c.email ?? c.phone ?? c.name}` }, tx);
+  });
   revalidatePath("/admin/customers");
   redirect(withMessage("/admin/customers", "ok", "Customer deleted"));
 }

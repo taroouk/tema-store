@@ -6,6 +6,8 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma/client";
 import { createClient } from "@/lib/supabase/server";
 
+import { AUTH_UNAVAILABLE, AuthUnavailableError, isAuthOutage } from "./outage";
+
 import { can, type Permission } from "./permissions";
 
 /**
@@ -14,7 +16,9 @@ import { can, type Permission } from "./permissions";
  */
 export const getAdmin = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
+  // An outage is not "signed out": fail with an error instead of sending the admin to sign in.
+  if (isAuthOutage(error)) throw new AuthUnavailableError(AUTH_UNAVAILABLE);
   if (!data.user) return null;
 
   const admin = await prisma.adminUser.findUnique({ where: { id: data.user.id } });

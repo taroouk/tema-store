@@ -19,15 +19,16 @@ export async function setSizesClosed(productId: string, sizes: string[], closed:
   const admin = await requireAdmin("catalog:write");
   const input = Input.parse({ productId, sizes, closed });
 
-  const r = await prisma.productVariant.updateMany({
-    where: { productId: input.productId, size: { in: input.sizes } },
-    data: { closed: input.closed },
-  });
-  await audit(admin, {
-    action: "sizes",
-    entity: "Product",
-    entityId: input.productId,
-    summary: `${input.closed ? "Closed" : "Opened"} size ${input.sizes.join(", ")} (${r.count} variants)`,
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.productVariant.updateMany({
+      where: { productId: input.productId, size: { in: input.sizes } },
+      data: { closed: input.closed },
+    });
+    await audit(
+      admin,
+      { action: "sizes", entity: "Product", entityId: input.productId, summary: `${input.closed ? "Closed" : "Opened"} size ${input.sizes.join(", ")} (${r.count} variants)` },
+      tx
+    );
   });
 
   updateTag(CATALOG_TAG);
@@ -38,8 +39,10 @@ export async function setSizesClosed(productId: string, sizes: string[], closed:
 /** Opens every closed size in the store (start-of-day reset). */
 export async function openAllSizes() {
   const admin = await requireAdmin("catalog:write");
-  const r = await prisma.productVariant.updateMany({ where: { closed: true }, data: { closed: false } });
-  await audit(admin, { action: "sizes", entity: "Product", summary: `Opened all closed sizes (${r.count} variants)` });
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.productVariant.updateMany({ where: { closed: true }, data: { closed: false } });
+    await audit(admin, { action: "sizes", entity: "Product", summary: `Opened all closed sizes (${r.count} variants)` }, tx);
+  });
 
   updateTag(CATALOG_TAG);
   revalidatePath("/admin/daily-sizes");

@@ -1,13 +1,12 @@
-import { prisma } from "@/lib/prisma/client";
+import { checkDatabase } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 
 /** Liveness + database readiness probe for uptime monitors / load balancers. No details are leaked. */
 export async function GET() {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return Response.json({ status: "ok" }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return Response.json({ status: "degraded" }, { status: 503, headers: { "Cache-Control": "no-store" } });
-  }
+  const healthy = await checkDatabase();
+  return Response.json(
+    { status: healthy ? "ok" : "degraded" },
+    { status: healthy ? 200 : 503, headers: { "Cache-Control": "no-store" } }
+  );
 }

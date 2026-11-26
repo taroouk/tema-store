@@ -12,9 +12,11 @@ export async function audit(
     entityId?: string;
     summary: string;
     metadata?: Prisma.InputJsonValue;
-  }
+  },
+  /** Pass the transaction client to save the entry atomically with the change it describes. */
+  db: Pick<Prisma.TransactionClient, "auditLog"> = prisma
 ) {
-  await prisma.auditLog.create({
+  await db.auditLog.create({
     data: { adminId: admin.id, adminEmail: admin.email, ...entry },
   });
 }

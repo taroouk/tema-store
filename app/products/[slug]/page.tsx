@@ -29,7 +29,7 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
 
   if (!product) {
-    return {};
+    return { title: "Not found", robots: { index: false } };
   }
 
   const url = `${siteConfig.url}/products/${product.slug}`;

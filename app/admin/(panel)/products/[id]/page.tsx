@@ -118,10 +118,13 @@ export default async function EditProductPage({
               </thead>
               <tbody>
                 {product.variants.map((v) => (
-                  <tr key={v.id}>
+                  // Keyed by stock too: when it changes, both inputs are rebuilt with the new number. A
+                  // reused input would keep the old number while "was_" moved on, and save over it.
+                  <tr key={`${v.id}:${v.stock}`}>
                     <td className={`${td} font-mono text-xs`}>{v.sku}</td>
                     <td className={td}>{v.size}</td>
                     <td className={td}>
+                      <input type="hidden" name={`was_${v.id}`} value={v.stock} />
                       <input
                         name={`stock_${v.id}`}
                         type="number"

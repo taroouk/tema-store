@@ -10,6 +10,7 @@ import { audit } from "@/lib/admin/audit";
 import { slugify, withMessage } from "@/lib/admin/format";
 import { CATALOG_TAG } from "@/lib/catalog";
 import { requireAdmin } from "@/lib/auth/session";
+import { logFailure } from "@/lib/log-failure";
 import { prisma } from "@/lib/prisma/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -127,6 +128,9 @@ async function frontPosition() {
 const skuFor = (slug: string, color: string, size: string) =>
   (color === "Default" ? `${slug}-${size}` : `${slug}-${color}-${size}`).toUpperCase().replace(/[^A-Z0-9]+/g, "-");
 
+const TRANSACTION = { maxWait: 15_000, timeout: 20_000 };
+class StaleStockError extends Error {}
+
 function dbError(e: unknown, back: string): never {
   if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
     redirect(withMessage(back, "error", "Slug or SKU already exists. Choose a different slug."));
@@ -142,10 +146,12 @@ export async function createProduct(formData: FormData) {
   const { data, images, colors, sizes, initialStock } = parsed;
   let id: string;
   try {
-    const product = await prisma.product.create({
+    const position = await frontPosition();
+    id = await prisma.$transaction(async (tx) => {
+    const product = await tx.product.create({
       data: {
         ...data,
-        position: await frontPosition(),
+        position,
         publishedAt: data.status === "ACTIVE" ? new Date() : null,
         images: { create: images.map((img, i) => ({ ...img, sortOrder: i })) },
         variants: {
@@ -162,13 +168,9 @@ export async function createProduct(formData: FormData) {
         },
       },
     });
-    id = product.id;
-    await audit(admin, {
-      action: "create",
-      entity: "Product",
-      entityId: id,
-      summary: `Created product "${data.name}"`,
-    });
+    await audit(admin, { action: "create", entity: "Product", entityId: product.id, summary: `Created product "${data.name}"` }, tx);
+    return product.id;
+    }, TRANSACTION);
   } catch (e) {
     dbError(e, "/admin/products/new");
   }
@@ -238,13 +240,8 @@ export async function updateProduct(id: string, formData: FormData) {
           });
         }
       }
-    });
-    await audit(admin, {
-      action: "update",
-      entity: "Product",
-      entityId: id,
-      summary: `Updated product "${data.name}"`,
-    });
+      await audit(admin, { action: "update", entity: "Product", entityId: id, summary: `Updated product "${data.name}"` }, tx);
+    }, TRANSACTION);
   } catch (e) {
     dbError(e, back);
   }
@@ -257,31 +254,38 @@ export async function updateProduct(id: string, formData: FormData) {
 export async function updateStock(id: string, formData: FormData) {
   const admin = await requireAdmin("catalog:write");
   const back = `/admin/products/${id}`;
+  const valid = (n: number) => Number.isInteger(n) && n >= 0 && n <= 1_000_000;
 
-  const updates: { variantId: string; stock: number }[] = [];
+  // Only sizes the admin actually changed are written, and only if stock still equals what they saw
+  // (`was_`). Saving a page loaded before some orders must not hand their reserved stock back.
+  const updates: { variantId: string; was: number; stock: number }[] = [];
   for (const [k, v] of formData.entries()) {
     if (!k.startsWith("stock_")) continue;
-    const stock = Number(v);
-    if (!Number.isInteger(stock) || stock < 0 || stock > 1_000_000) {
-      redirect(withMessage(back, "error", "Stock must be a whole number ≥ 0"));
-    }
-    updates.push({ variantId: k.slice(6), stock });
+    const variantId = k.slice(6);
+    const stock = String(v).trim() === "" ? NaN : Number(v);
+    if (!valid(stock)) redirect(withMessage(back, "error", "Stock must be a whole number ≥ 0"));
+    const seen = formData.get(`was_${variantId}`);
+    // Negative values can't be typed but could exist in old data, so any whole number may be "seen".
+    if (seen === null || !Number.isInteger(Number(seen))) redirect(withMessage(back, "error", "Reload the page and try again."));
+    if (stock !== Number(seen)) updates.push({ variantId, was: Number(seen), stock });
   }
+  if (!updates.length) redirect(withMessage(back, "ok", "No stock changes to save"));
 
-  await prisma.$transaction(
-    updates.map((u) =>
-      prisma.productVariant.updateMany({
-        where: { id: u.variantId, productId: id },
-        data: { stock: u.stock },
-      })
-    )
-  );
-  await audit(admin, {
-    action: "stock",
-    entity: "Product",
-    entityId: id,
-    summary: `Updated stock for ${updates.length} variants`,
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const u of updates.sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+        const changed = await tx.productVariant.updateMany({
+          where: { id: u.variantId, productId: id, stock: u.was },
+          data: { stock: u.stock },
+        });
+        if (changed.count !== 1) throw new StaleStockError();
+      }
+      await audit(admin, { action: "stock", entity: "Product", entityId: id, summary: `Updated stock for ${updates.length} variants` }, tx);
+    }, TRANSACTION);
+  } catch (e) {
+    if (!(e instanceof StaleStockError)) throw e;
+    redirect(withMessage(back, "error", "Stock changed while you were editing (for example by a new order). Nothing was saved. Check the new numbers and enter your change again."));
+  }
 
   updateTag(CATALOG_TAG);
   revalidatePath("/admin/inventory");
@@ -300,12 +304,9 @@ export async function deleteVariant(productId: string, variantId: string) {
     redirect(withMessage(back, "error", "A product needs at least one size. Archive the product instead."));
   }
 
-  await prisma.productVariant.delete({ where: { id: variantId } });
-  await audit(admin, {
-    action: "delete",
-    entity: "Product",
-    entityId: productId,
-    summary: `Removed size ${target.size}`,
+  await prisma.$transaction(async (tx) => {
+    await tx.productVariant.delete({ where: { id: variantId } });
+    await audit(admin, { action: "delete", entity: "Product", entityId: productId, summary: `Removed size ${target.size}` }, tx);
   });
 
   updateTag(CATALOG_TAG);
@@ -346,15 +347,21 @@ function selectedIds(formData: FormData, back: string) {
 
 export async function archiveProduct(id: string) {
   const admin = await requireAdmin("catalog:write");
-  const product = await prisma.product.update({ where: { id }, data: { status: "ARCHIVED", deletedAt: new Date() } });
-  await audit(admin, { action: "archive", entity: "Product", entityId: id, summary: `Archived product "${product.name}"` });
+  const product = await prisma.$transaction(async (tx) => {
+    const p = await tx.product.update({ where: { id }, data: { status: "ARCHIVED", deletedAt: new Date() } });
+    await audit(admin, { action: "archive", entity: "Product", entityId: id, summary: `Archived product "${p.name}"` }, tx);
+    return p;
+  });
   done(LIST, `"${product.name}" archived — it is hidden from the store and can be restored any time`);
 }
 
 export async function restoreProduct(id: string) {
   const admin = await requireAdmin("catalog:write");
-  const product = await prisma.product.update({ where: { id }, data: { status: "DRAFT", deletedAt: null } });
-  await audit(admin, { action: "restore", entity: "Product", entityId: id, summary: `Restored product "${product.name}" as a draft` });
+  const product = await prisma.$transaction(async (tx) => {
+    const p = await tx.product.update({ where: { id }, data: { status: "DRAFT", deletedAt: null } });
+    await audit(admin, { action: "restore", entity: "Product", entityId: id, summary: `Restored product "${p.name}" as a draft` }, tx);
+    return p;
+  });
   done(`${LIST}/${id}`, `"${product.name}" restored as a draft — review it, then publish`);
 }
 
@@ -368,7 +375,9 @@ export async function duplicateProduct(id: string) {
   let slug = `${src.slug}-copy`;
   for (let n = 2; await prisma.product.findUnique({ where: { slug }, select: { id: true } }); n++) slug = `${src.slug}-copy-${n}`;
 
-  const copy = await prisma.product.create({
+  const position = await frontPosition();
+  const copy = await prisma.$transaction(async (tx) => {
+  const created = await tx.product.create({
     data: {
       name: `${src.name} (copy)`,
       slug,
@@ -387,7 +396,7 @@ export async function duplicateProduct(id: string) {
       categoryId: src.categoryId,
       status: "DRAFT",
       featured: false,
-      position: await frontPosition(),
+      position,
       images: { create: src.images.map((i) => ({ url: i.url, alt: i.alt, sortOrder: i.sortOrder })) },
       variants: {
         create: src.variants.map((v) => ({
@@ -401,7 +410,9 @@ export async function duplicateProduct(id: string) {
       },
     },
   });
-  await audit(admin, { action: "create", entity: "Product", entityId: copy.id, summary: `Duplicated "${src.name}" → "${copy.name}"` });
+  await audit(admin, { action: "create", entity: "Product", entityId: created.id, summary: `Duplicated "${src.name}" → "${created.name}"` }, tx);
+  return created;
+  }, TRANSACTION);
   done(`${LIST}/${copy.id}`, "Duplicated as a draft with stock 0 — edit the name, images and stock, then publish");
 }
 
@@ -431,8 +442,11 @@ export async function bulkProducts(action: BulkAction, formData: FormData) {
     : action === "archive" ? { status: "ARCHIVED" as const, deletedAt: new Date() }
     : { status: "DRAFT" as const, deletedAt: null };
 
-  const r = await prisma.product.updateMany({ where: { id: { in: targets } }, data });
-  await audit(admin, { action, entity: "Product", summary: `Bulk ${action}: ${r.count} product${r.count === 1 ? "" : "s"}` });
+  const r = await prisma.$transaction(async (tx) => {
+    const updated = await tx.product.updateMany({ where: { id: { in: targets } }, data });
+    await audit(admin, { action, entity: "Product", summary: `Bulk ${action}: ${updated.count} product${updated.count === 1 ? "" : "s"}` }, tx);
+    return updated;
+  });
 
   const verb = { publish: "published", draft: "moved to drafts", archive: "archived", restore: "restored as drafts" }[action];
   done(back, `${r.count} product${r.count === 1 ? "" : "s"} ${verb}${skipped ? ` · ${skipped} skipped (need at least one image and one variant)` : ""}`);
@@ -440,30 +454,47 @@ export async function bulkProducts(action: BulkAction, formData: FormData) {
 
 const PUBLIC_PREFIX = "/storage/v1/object/public/products/";
 
-/** Removes uploaded image files from storage unless another product still points at the same file. */
+/**
+ * Removes uploaded image files from storage unless another product still points at the same file.
+ * Runs after the products are already deleted, so it never fails the action: a leftover file is harmless.
+ */
 async function removeUnusedImages(urls: string[]) {
-  const paths = new Set<string>();
-  for (const url of urls) {
-    const i = url.indexOf(PUBLIC_PREFIX);
-    if (i === -1) continue;
-    const stillUsed = await prisma.productImage.count({ where: { url } });
-    if (stillUsed === 0) paths.add(decodeURIComponent(url.slice(i + PUBLIC_PREFIX.length).split("?")[0]));
+  try {
+    const paths = new Set<string>();
+    for (const url of urls) {
+      const i = url.indexOf(PUBLIC_PREFIX);
+      if (i === -1) continue;
+      const stillUsed = await prisma.productImage.count({ where: { url } });
+      if (stillUsed === 0) paths.add(decodeURIComponent(url.slice(i + PUBLIC_PREFIX.length).split("?")[0]));
+    }
+    if (!paths.size) return;
+    const { error } = await createAdminClient().storage.from("products").remove([...paths]);
+    if (error) logFailure("product image cleanup", error);
+  } catch (e) {
+    logFailure("product image cleanup", e);
   }
-  if (paths.size) await createAdminClient().storage.from("products").remove([...paths]).catch(() => undefined);
 }
 
-async function deleteProducts(ids: string[]) {
+/** Deletes the products and writes the audit entry in one transaction. */
+async function deleteProducts(
+  ids: string[],
+  entry: (deleted: { name: string }[]) => Parameters<typeof audit>[1],
+  admin: Parameters<typeof audit>[0]
+) {
   const rows = await prisma.product.findMany({
     where: { id: { in: ids } },
     select: { id: true, name: true, status: true, images: { select: { url: true } } },
   });
-  const deletable = rows;
 
-  const urls = deletable.flatMap((p) => p.images.map((i) => i.url));
+  const urls = rows.flatMap((p) => p.images.map((i) => i.url));
   // Past orders keep their own copy of name/price/image; only the live link is cleared.
-  await prisma.product.deleteMany({ where: { id: { in: deletable.map((p) => p.id) } } });
+  await prisma.$transaction(async (tx) => {
+    await tx.product.deleteMany({ where: { id: { in: rows.map((p) => p.id) } } });
+    await audit(admin, entry(rows), tx);
+  });
+  updateTag(CATALOG_TAG);
   await removeUnusedImages(urls);
-  return { deleted: deletable };
+  return { deleted: rows };
 }
 
 export async function deleteProductPermanently(id: string, formData: FormData) {
@@ -471,8 +502,11 @@ export async function deleteProductPermanently(id: string, formData: FormData) {
   const back = `${LIST}/${id}`;
   if (!formData.getAll("confirm").includes("DELETE")) redirect(withMessage(back, "error", "Type DELETE to confirm"));
 
-  const { deleted } = await deleteProducts([id]);
-  await audit(admin, { action: "delete", entity: "Product", entityId: id, summary: `Permanently deleted product "${deleted[0]?.name}"` });
+  const { deleted } = await deleteProducts(
+    [id],
+    (rows) => ({ action: "delete", entity: "Product", entityId: id, summary: `Permanently deleted product "${rows[0]?.name}"` }),
+    admin
+  );
   done(LIST, `"${deleted[0]?.name}" permanently deleted`);
 }
 
@@ -482,8 +516,11 @@ export async function bulkDeleteProducts(formData: FormData) {
   if (!formData.getAll("confirm").includes("DELETE")) redirect(withMessage(back, "error", "Type DELETE to confirm"));
   const ids = selectedIds(formData, back);
 
-  const { deleted } = await deleteProducts(ids);
-  await audit(admin, { action: "delete", entity: "Product", summary: `Permanently deleted ${deleted.length} product(s): ${deleted.map((p) => p.name).join(", ")}`.slice(0, 480) });
+  const { deleted } = await deleteProducts(
+    ids,
+    (rows) => ({ action: "delete", entity: "Product", summary: `Permanently deleted ${rows.length} product(s): ${rows.map((p) => p.name).join(", ")}`.slice(0, 480) }),
+    admin
+  );
   done(back, `${deleted.length} product${deleted.length === 1 ? "" : "s"} permanently deleted`);
 }
 

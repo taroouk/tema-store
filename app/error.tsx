@@ -7,10 +7,10 @@ import { Container } from "@/components/common/container";
 
 interface ErrorProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
-export default function Error({ error, reset }: ErrorProps) {
+export default function Error({ error, retry }: ErrorProps) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -34,9 +34,10 @@ export default function Error({ error, reset }: ErrorProps) {
         </p>
 
         <div className="mt-10 flex flex-wrap justify-center gap-4">
+          {/* retry() re-fetches from the server, so it can recover once a failed service is back. */}
           <button
             type="button"
-            onClick={reset}
+            onClick={() => retry()}
             className="rounded-full bg-foreground px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-background transition hover:bg-neutral-800"
           >
             Try Again

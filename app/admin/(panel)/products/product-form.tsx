@@ -2,7 +2,7 @@
 
 import { KIDS_SIZES, sortSizes } from "@/lib/size-price";
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { SubmitButton } from "@/components/admin/form-controls";
@@ -94,9 +94,12 @@ export function ProductForm({
   const socks = isSocksCategory(categories.find((c) => c.id === v.categoryId));
 
   // Socks are one size: pick it automatically on new products.
-  useEffect(() => {
+  // Adjusted during render, only when `socks` changes (it starts as false, so this also covers first load).
+  const [wasSocks, setWasSocks] = useState(false);
+  if (socks !== wasSocks) {
+    setWasSocks(socks);
     if (socks && !editing) setV((prev) => (prev.sizes.length === 1 && prev.sizes[0] === "ONE SIZE" ? prev : { ...prev, sizes: ["ONE SIZE"] }));
-  }, [socks, editing]);
+  }
 
   const discount =
     v.price && v.compareAtPrice && Number(v.compareAtPrice) > Number(v.price)
@@ -130,6 +133,9 @@ export function ProductForm({
         }));
         setFresh((f) => [...f, ticket.publicUrl]);
         toast.success(`${file.name} uploaded — save the product to keep it`);
+      } catch {
+        // Show it and carry on with the remaining files.
+        toast.error(`${file.name}: upload failed`);
       } finally {
         setUploading((n) => n - 1);
       }

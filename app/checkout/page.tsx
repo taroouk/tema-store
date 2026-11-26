@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/stores/cart-store";
 import { useCatalog, usePayments, usePricing } from "@/components/catalog/catalog-provider";
+import { checkoutAttemptKey, clearCheckoutAttempt } from "@/lib/checkout-attempt";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-events";
 import { getCartTotals } from "@/lib/cart-totals";
 import { bundleDiscount, couponDiscount, enabledPaymentMethods, getShippingMethods, shippingFee, type PaymentMethodId, type ShippingMethodId } from "@/lib/pricing";
@@ -25,6 +26,18 @@ const PAYMENT_LABELS: Record<PaymentMethodId, { label: string; hint: string }> =
   instapay: { label: "InstaPay", hint: "Instant bank transfer, confirmed by our team" },
   wallet: { label: "Mobile Wallet", hint: "Vodafone Cash, Orange Cash and others" },
 };
+
+/** True if InitiateCheckout already fired in the last 30 min; otherwise records that it is firing now. */
+function initiateCheckoutRecentlySent() {
+  try {
+    const prev = JSON.parse(sessionStorage.getItem("tema_ic") ?? "null");
+    if (prev && Date.now() - prev.at < 30 * 60_000) return true;
+    sessionStorage.setItem("tema_ic", JSON.stringify({ at: Date.now() }));
+  } catch {
+    /* storage unavailable: fall through and send once per mount */
+  }
+  return false;
+}
 
 export default function CheckoutPage() {
   const items = useCartStore((state) => state.items);
@@ -57,14 +70,7 @@ export default function CheckoutPage() {
   // 30 min pass; quantity/item changes, refreshes and re-renders inside it never re-fire.
   const hasItems = detailed.length > 0;
   useEffect(() => {
-    if (!hasItems) return;
-    try {
-      const prev = JSON.parse(sessionStorage.getItem("tema_ic") ?? "null");
-      if (prev && Date.now() - prev.at < 30 * 60_000) return;
-      sessionStorage.setItem("tema_ic", JSON.stringify({ at: Date.now() }));
-    } catch {
-      /* storage unavailable: fall through and send once per mount */
-    }
+    if (!hasItems || initiateCheckoutRecentlySent()) return;
     trackInitiateCheckout(detailed.map((i) => ({ id: i.productId, quantity: i.quantity })), subtotal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasItems]);
@@ -107,7 +113,13 @@ export default function CheckoutPage() {
   const applyCoupon = async () => {
     if (!coupon.trim()) return;
 
-    const result = await validateCoupon(coupon, subtotal);
+    let result: Awaited<ReturnType<typeof validateCoupon>>;
+    try {
+      result = await validateCoupon(coupon, subtotal);
+    } catch {
+      toast.error("We couldn't check that coupon right now. Please try again.");
+      return;
+    }
 
     if (result?.ok) {
       setAppliedCoupon(result);
@@ -122,8 +134,12 @@ export default function CheckoutPage() {
     const form = new FormData(event.currentTarget);
     const field = (name: string) => String(form.get(name) ?? "");
 
+    const attemptKey = checkoutAttemptKey();
+
     startTransition(async () => {
-      const result = await placeOrderAction({
+      let result: Awaited<ReturnType<typeof placeOrderAction>>;
+      try {
+        result = await placeOrderAction({
         email: field("email"),
         phone: field("phone"),
         firstName: field("firstName"),
@@ -140,9 +156,19 @@ export default function CheckoutPage() {
         paymentReference: field("paymentReference"),
         coupon: appliedCoupon?.code,
         items: items.map(({ productId, colorId, size, quantity }) => ({ productId, colorId, size, quantity })),
-      });
+          attemptKey,
+        });
+      } catch {
+        // The reply was lost: the order may or may not be saved. Keep the form and the attempt key.
+        toast.error(
+          "We couldn't confirm whether your order went through. Press Place Order again: it won't create a second order. If you already sent a payment, don't send it again.",
+          { duration: 15_000 }
+        );
+        return;
+      }
 
       if (result.ok) {
+        clearCheckoutAttempt();
         // Placed order (not confirmed payment). Value = authoritative server total.
         trackPurchase(detailed.map((i) => ({ id: i.productId, quantity: i.quantity })), result.total, result.orderNumber);
         try { sessionStorage.removeItem("tema_ic"); } catch { /* ignore */ }
@@ -150,7 +176,8 @@ export default function CheckoutPage() {
         setRedirecting(true);
         router.push(result.confirmUrl);
       } else {
-        toast.error(result.error);
+        if (result.newAttempt) clearCheckoutAttempt();
+        toast.error(result.error, result.newAttempt ? { duration: 15_000 } : undefined);
       }
     });
   };

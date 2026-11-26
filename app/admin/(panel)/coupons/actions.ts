@@ -47,8 +47,10 @@ export async function createCoupon(formData: FormData) {
   const admin = await requireAdmin("marketing:manage");
   const data = parse(formData);
   try {
-    const c = await prisma.coupon.create({ data });
-    await audit(admin, { action: "create", entity: "Coupon", entityId: c.id, summary: `Created coupon ${c.code}` });
+    await prisma.$transaction(async (tx) => {
+      const c = await tx.coupon.create({ data });
+      await audit(admin, { action: "create", entity: "Coupon", entityId: c.id, summary: `Created coupon ${c.code}` }, tx);
+    });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       redirect(withMessage(BACK, "error", "That coupon code already exists"));
@@ -63,11 +65,13 @@ export async function updateCoupon(id: string, formData: FormData) {
   const admin = await requireAdmin("marketing:manage");
   const data = parse(formData);
   try {
-    await prisma.coupon.update({
-      where: { id },
-      data: { ...data, description: data.description ?? null, minSubtotal: data.minSubtotal ?? null, maxUses: data.maxUses ?? null, startsAt: data.startsAt ?? null, endsAt: data.endsAt ?? null },
+    await prisma.$transaction(async (tx) => {
+      await tx.coupon.update({
+        where: { id },
+        data: { ...data, description: data.description ?? null, minSubtotal: data.minSubtotal ?? null, maxUses: data.maxUses ?? null, startsAt: data.startsAt ?? null, endsAt: data.endsAt ?? null },
+      });
+      await audit(admin, { action: "update", entity: "Coupon", entityId: id, summary: `Updated coupon ${data.code}` }, tx);
     });
-    await audit(admin, { action: "update", entity: "Coupon", entityId: id, summary: `Updated coupon ${data.code}` });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       redirect(withMessage(BACK, "error", "That coupon code already exists"));
@@ -80,8 +84,10 @@ export async function updateCoupon(id: string, formData: FormData) {
 
 export async function deleteCoupon(id: string) {
   const admin = await requireAdmin("marketing:manage");
-  const c = await prisma.coupon.delete({ where: { id } });
-  await audit(admin, { action: "delete", entity: "Coupon", entityId: id, summary: `Deleted coupon ${c.code}` });
+  await prisma.$transaction(async (tx) => {
+    const c = await tx.coupon.delete({ where: { id } });
+    await audit(admin, { action: "delete", entity: "Coupon", entityId: id, summary: `Deleted coupon ${c.code}` }, tx);
+  });
   revalidatePath(BACK);
   redirect(withMessage(BACK, "ok", "Coupon deleted"));
 }

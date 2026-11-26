@@ -1,12 +1,11 @@
 /**
- * Integration tests for checkout against the REAL database (opt-in):
+ * Integration tests for checkout against a DEDICATED TEST database (opt-in, see TEST-DATABASE.md):
  *     npm run test:integration
- * Everything they create is prefixed "qa-int" and removed afterwards; real products are never touched.
+ * They write and delete rows, so they stay skipped until .env.test.local passes the checks in ./test-db.
  */
-import { config } from "dotenv";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-config({ path: ".env.local", quiet: true });
+import { applyTestEnv, loadTestDbPlan, TEST_DB_MARKER } from "./test-db";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({
@@ -18,7 +17,14 @@ vi.mock("next/server", () => ({ after: () => undefined }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => true }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
-const run = process.env.RUN_INTEGRATION === "1";
+const requested = process.env.RUN_INTEGRATION === "1";
+const plan = requested ? loadTestDbPlan() : null;
+// A configuration that looks unsafe fails loudly, before anything can connect.
+if (plan?.status === "refused") throw new Error(`Integration tests refused: ${plan.reason}`);
+if (plan?.status === "unconfigured") console.warn(`Integration tests skipped: ${plan.reason}`);
+if (plan?.status === "ready") applyTestEnv(plan);
+const run = plan?.status === "ready";
+let verified = false;
 const tag = `qa-int-${Date.now()}`;
 const email = (n: string) => `${tag}-${n}@example.com`;
 
@@ -47,9 +53,15 @@ async function stock(variantId = ids.variant!) {
   return (await prisma.productVariant.findUniqueOrThrow({ where: { id: variantId } })).stock;
 }
 
-describe.skipIf(!run)("checkout (real database)", { timeout: 60_000 }, () => {
+describe.skipIf(!run)("checkout (test database)", { timeout: 60_000 }, () => {
   beforeAll(async () => {
     ({ prisma } = await import("@/lib/prisma/client"));
+    // Read-only check: nothing is written or deleted unless the database carries the test marker.
+    const settings = await prisma.storeSettings.findUnique({ where: { id: 1 }, select: { storeName: true } });
+    if (settings?.storeName !== TEST_DB_MARKER) {
+      throw new Error("Integration tests refused: this database has no test marker (run tests/integration/sql/seed.sql on the TEST database).");
+    }
+    verified = true;
     actions = await import("@/app/checkout/actions");
     ({ releaseOrderStock: release } = await import("@/lib/orders/release"));
 
@@ -79,6 +91,7 @@ describe.skipIf(!run)("checkout (real database)", { timeout: 60_000 }, () => {
 
   afterAll(async () => {
     if (!prisma) return;
+    if (!verified) return prisma.$disconnect();
     await prisma.order.deleteMany({ where: { email: { startsWith: tag } } });
     await prisma.customer.deleteMany({ where: { email: { startsWith: tag } } });
     await prisma.coupon.deleteMany({ where: { code: { startsWith: "QAINT" } } });

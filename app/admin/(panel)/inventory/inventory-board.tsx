@@ -154,8 +154,11 @@ export function InventoryBoard({ products }: { products: InvProduct[] }) {
     const prev = stocks[id];
     setStocks((s) => ({ ...s, [id]: n }));
     try {
-      await setVariantStock(id, n);
-      return true;
+      const result = await setVariantStock(id, n, prev);
+      if (result.ok) return true;
+      setStocks((s) => ({ ...s, [id]: result.current }));
+      toast.error(`Not saved: stock changed to ${result.current} while you were editing (for example by a new order). Enter your change again.`, { duration: 10_000 });
+      return false;
     } catch {
       setStocks((s) => ({ ...s, [id]: prev }));
       toast.error("Could not save the stock. Try again.");

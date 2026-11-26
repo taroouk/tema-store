@@ -33,8 +33,10 @@ export async function savePage(slug: string, formData: FormData) {
   });
   if (!r.success) redirect(withMessage(back, "error", r.error.issues[0].message));
 
-  await prisma.contentPage.upsert({ where: { slug }, update: r.data, create: { slug, ...r.data } });
-  await audit(admin, { action: "update", entity: "Page", summary: `Edited page "${r.data.title}" (/${slug})` });
+  await prisma.$transaction(async (tx) => {
+    await tx.contentPage.upsert({ where: { slug }, update: r.data, create: { slug, ...r.data } });
+    await audit(admin, { action: "update", entity: "Page", summary: `Edited page "${r.data.title}" (/${slug})` }, tx);
+  });
 
   updateTag(CONTENT_TAG);
   revalidatePath(`/${slug}`);
@@ -45,12 +47,14 @@ export async function resetPage(slug: string) {
   const admin = await requireAdmin("catalog:write");
   slugOrThrow(slug);
   const def = DEFAULT_PAGES.find((p) => p.slug === slug)!;
-  await prisma.contentPage.upsert({
-    where: { slug },
-    update: { title: def.title, description: def.description, body: def.body },
-    create: def,
+  await prisma.$transaction(async (tx) => {
+    await tx.contentPage.upsert({
+      where: { slug },
+      update: { title: def.title, description: def.description, body: def.body },
+      create: def,
+    });
+    await audit(admin, { action: "update", entity: "Page", summary: `Reset page "${def.title}" to the default text` }, tx);
   });
-  await audit(admin, { action: "update", entity: "Page", summary: `Reset page "${def.title}" to the default text` });
   updateTag(CONTENT_TAG);
   revalidatePath(`/${slug}`);
   redirect(withMessage(`/admin/pages/${slug}`, "ok", "Restored the default text"));

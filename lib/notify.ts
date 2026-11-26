@@ -1,6 +1,7 @@
 import "server-only";
 
 import { siteConfig } from "@/constants/site";
+import { logFailure } from "@/lib/log-failure";
 import { signToken } from "@/lib/tokens";
 
 /**
@@ -20,7 +21,7 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) {
-    console.info(`[notify] email skipped (RESEND_API_KEY/EMAIL_FROM not set): "${opts.subject}"`);
+    console.info("[notify] email skipped (RESEND_API_KEY/EMAIL_FROM not set)");
     return false;
   }
   try {
@@ -30,10 +31,11 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
       body: JSON.stringify({ from, to: [opts.to], subject: opts.subject, html: opts.html, text: opts.text }),
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) console.error("[notify] email failed", res.status, await res.text().catch(() => ""));
+    // Status only: the provider's response text can repeat addresses.
+    if (!res.ok) console.error("[notify] email failed with status", res.status);
     return res.ok;
   } catch (e) {
-    console.error("[notify] email error", e);
+    logFailure("notify email", e);
     return false;
   }
 }
@@ -49,9 +51,10 @@ export async function sendTelegram(text: string) {
       body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
       signal: AbortSignal.timeout(8000),
     });
+    if (!res.ok) console.error("[notify] telegram failed with status", res.status);
     return res.ok;
   } catch (e) {
-    console.error("[notify] telegram error", e);
+    logFailure("notify telegram", e);
     return false;
   }
 }

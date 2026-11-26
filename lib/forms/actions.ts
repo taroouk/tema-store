@@ -6,6 +6,7 @@ import { z } from "zod";
 import { notifyWelcome } from "@/lib/notify";
 
 import { normalizeEgyptianPhone } from "@/lib/egypt";
+import { logFailure } from "@/lib/log-failure";
 import { findOrderByContact } from "@/lib/orders/lookup";
 import { publishAdminEvent } from "@/lib/realtime";
 import { prisma } from "@/lib/prisma/client";
@@ -13,6 +14,8 @@ import { rateLimit } from "@/lib/rate-limit";
 
 /** `values` echoes the submitted fields on errors: React clears uncontrolled forms after an action. */
 export type FormState = { ok: boolean; message: string; values?: Record<string, string> } | null;
+
+const UNAVAILABLE = "We couldn't do that right now. Please try again in a few minutes.";
 
 const pick = (formData: FormData, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
@@ -28,15 +31,21 @@ export async function subscribe(_prev: FormState, formData: FormData): Promise<F
   if (!r.success) return { ok: false, message: r.error.issues[0].message, values };
   if (!(await rateLimit("subscribe", 5, 10 * 60_000))) return { ok: false, message: "Too many attempts. Try again later.", values };
 
-  const existing = await prisma.subscriber.findUnique({ where: { email: r.data.email } });
-  await prisma.subscriber.upsert({
-    where: { email: r.data.email },
-    update: { isActive: true },
-    create: { email: r.data.email },
-  });
+  let existing: { isActive: boolean } | null;
+  try {
+    existing = await prisma.subscriber.findUnique({ where: { email: r.data.email } });
+    await prisma.subscriber.upsert({
+      where: { email: r.data.email },
+      update: { isActive: true },
+      create: { email: r.data.email },
+    });
+  } catch (e) {
+    logFailure("subscribe", e);
+    return { ok: false, message: UNAVAILABLE, values };
+  }
   if (!existing?.isActive)
     after(() => publishAdminEvent({ type: "subscriber.new", scope: "marketing", title: "New subscriber", body: r.data.email, href: "/admin/subscribers" }));
-  if (!existing?.isActive) after(() => notifyWelcome(r.data.email).catch((e) => console.error("[notify] welcome", e)));
+  if (!existing?.isActive) after(() => notifyWelcome(r.data.email).catch((e) => logFailure("notify welcome", e)));
   return { ok: true, message: "Thanks for subscribing — welcome to Tema Label." };
 }
 
@@ -70,7 +79,12 @@ export async function sendContactMessage(_prev: FormState, formData: FormData): 
 
   const { website: _website, phone, ...data } = r.data;
   void _website;
-  await prisma.contactMessage.create({ data: { ...data, phone: phone ? normalizeEgyptianPhone(phone) : undefined } });
+  try {
+    await prisma.contactMessage.create({ data: { ...data, phone: phone ? normalizeEgyptianPhone(phone) : undefined } });
+  } catch (e) {
+    logFailure("contact", e);
+    return { ok: false, message: UNAVAILABLE, values };
+  }
   after(() =>
     publishAdminEvent({
       type: "message.new",
@@ -112,7 +126,13 @@ export async function trackOrder(
   if (!r.success) return { error: "Enter your order number and the phone number or email you used at checkout.", values };
   if (!(await rateLimit("track", 10, 10 * 60_000))) return { error: "Too many attempts. Please try again later.", values };
 
-  const order = await findOrderByContact(r.data.number, r.data.contact);
+  let order: Awaited<ReturnType<typeof findOrderByContact>>;
+  try {
+    order = await findOrderByContact(r.data.number, r.data.contact);
+  } catch (e) {
+    logFailure("trackOrder", e);
+    return { error: UNAVAILABLE, values };
+  }
   // Same message whether the number or the contact was wrong, so orders can't be enumerated.
   if (!order) return { error: "We couldn't find an order matching those details.", values };
 

@@ -6,6 +6,9 @@ import { useRef, useState } from "react";
 import { attachPaymentProof, createProofTicket } from "@/app/checkout/payment-actions";
 import { createClient } from "@/lib/supabase/client";
 
+/** A message written for the customer. Anything else gets a fixed one. */
+class UploadError extends Error {}
+
 /** Lets a customer attach a screenshot of their transfer to an existing order. */
 export function ProofUploader({ number, contact, compact = false }: { number: number; contact: string; compact?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
@@ -19,18 +22,18 @@ export function ProofUploader({ number, contact, compact = false }: { number: nu
     try {
       const ref = { number, contact };
       const ticket = await createProofTicket(ref, file.type, file.size);
-      if (!ticket.ok) throw new Error(ticket.error);
+      if (!ticket.ok) throw new UploadError(ticket.error);
 
       const { error: uploadError } = await createClient()
         .storage.from("payment-proofs")
         .uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type });
-      if (uploadError) throw new Error("Upload failed. Please try again.");
+      if (uploadError) throw new UploadError("Upload failed. Please try again.");
 
       const attached = await attachPaymentProof(ref, ticket.path);
-      if (!attached.ok) throw new Error(attached.error ?? "Could not attach the screenshot.");
+      if (!attached.ok) throw new UploadError(attached.error ?? "Could not attach the screenshot.");
       setState("done");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed. Please try again.");
+      setError(e instanceof UploadError ? e.message : "Upload failed. Please try again.");
       setState("idle");
     } finally {
       if (input.current) input.current.value = "";

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { logFailure } from "@/lib/log-failure";
+
 /**
  * Live updates for the admin dashboard.
  *
@@ -37,10 +39,10 @@ export async function publishAdminEvent(event: Omit<AdminEvent, "at">) {
       }),
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) console.error("[realtime] publish failed", res.status, await res.text().catch(() => ""));
+    if (!res.ok) console.error("[realtime] publish failed with status", res.status);
     return res.ok;
   } catch (e) {
-    console.error("[realtime] publish error", e);
+    logFailure("realtime publish", e);
     return false;
   }
 }

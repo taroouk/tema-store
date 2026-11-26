@@ -36,8 +36,10 @@ export async function createFaq(formData: FormData) {
   const admin = await requireAdmin("catalog:write");
   const data = parse(formData);
   const last = await prisma.faqItem.aggregate({ _max: { position: true } });
-  const item = await prisma.faqItem.create({ data: { ...data, position: data.position || (last._max.position ?? 0) + 1 } });
-  await audit(admin, { action: "create", entity: "FAQ", entityId: item.id, summary: `Added FAQ "${item.question}"` });
+  await prisma.$transaction(async (tx) => {
+    const item = await tx.faqItem.create({ data: { ...data, position: data.position || (last._max.position ?? 0) + 1 } });
+    await audit(admin, { action: "create", entity: "FAQ", entityId: item.id, summary: `Added FAQ "${item.question}"` }, tx);
+  });
   publish();
   redirect(withMessage(BACK, "ok", "Question added"));
 }
@@ -45,16 +47,20 @@ export async function createFaq(formData: FormData) {
 export async function updateFaq(id: string, formData: FormData) {
   const admin = await requireAdmin("catalog:write");
   const data = parse(formData);
-  await prisma.faqItem.update({ where: { id }, data });
-  await audit(admin, { action: "update", entity: "FAQ", entityId: id, summary: `Edited FAQ "${data.question}"` });
+  await prisma.$transaction(async (tx) => {
+    await tx.faqItem.update({ where: { id }, data });
+    await audit(admin, { action: "update", entity: "FAQ", entityId: id, summary: `Edited FAQ "${data.question}"` }, tx);
+  });
   publish();
   redirect(withMessage(BACK, "ok", "Question saved"));
 }
 
 export async function deleteFaq(id: string) {
   const admin = await requireAdmin("catalog:write");
-  const item = await prisma.faqItem.delete({ where: { id } });
-  await audit(admin, { action: "delete", entity: "FAQ", entityId: id, summary: `Deleted FAQ "${item.question}"` });
+  await prisma.$transaction(async (tx) => {
+    const item = await tx.faqItem.delete({ where: { id } });
+    await audit(admin, { action: "delete", entity: "FAQ", entityId: id, summary: `Deleted FAQ "${item.question}"` }, tx);
+  });
   publish();
   redirect(withMessage(BACK, "ok", "Question deleted"));
 }

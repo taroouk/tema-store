@@ -26,8 +26,10 @@ export async function createCategory(formData: FormData) {
   const admin = await requireAdmin("catalog:write");
   const data = parse(formData);
   try {
-    const c = await prisma.category.create({ data });
-    await audit(admin, { action: "create", entity: "Category", entityId: c.id, summary: `Created category "${c.name}"` });
+    await prisma.$transaction(async (tx) => {
+      const c = await tx.category.create({ data });
+      await audit(admin, { action: "create", entity: "Category", entityId: c.id, summary: `Created category "${c.name}"` }, tx);
+    });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       redirect(withMessage(BACK, "error", "A category with that slug already exists"));
@@ -43,8 +45,10 @@ export async function updateCategory(id: string, formData: FormData) {
   const admin = await requireAdmin("catalog:write");
   const data = parse(formData);
   try {
-    await prisma.category.update({ where: { id }, data });
-    await audit(admin, { action: "update", entity: "Category", entityId: id, summary: `Updated category "${data.name}"` });
+    await prisma.$transaction(async (tx) => {
+      await tx.category.update({ where: { id }, data });
+      await audit(admin, { action: "update", entity: "Category", entityId: id, summary: `Updated category "${data.name}"` }, tx);
+    });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       redirect(withMessage(BACK, "error", "A category with that slug already exists"));
@@ -65,8 +69,10 @@ export async function deleteCategory(id: string) {
   if (category._count.products > 0) {
     redirect(withMessage(BACK, "error", `Move or delete its ${category._count.products} products first`));
   }
-  await prisma.category.delete({ where: { id } });
-  await audit(admin, { action: "delete", entity: "Category", entityId: id, summary: `Deleted category "${category.name}"` });
+  await prisma.$transaction(async (tx) => {
+    await tx.category.delete({ where: { id } });
+    await audit(admin, { action: "delete", entity: "Category", entityId: id, summary: `Deleted category "${category.name}"` }, tx);
+  });
   updateTag(CATALOG_TAG);
   revalidatePath(BACK);
   redirect(withMessage(BACK, "ok", "Category deleted"));

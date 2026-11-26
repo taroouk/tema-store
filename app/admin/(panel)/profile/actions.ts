@@ -7,7 +7,9 @@ import { z } from "zod";
 
 import { audit } from "@/lib/admin/audit";
 import { withMessage } from "@/lib/admin/format";
+import { AUTH_UNAVAILABLE, isAuthOutage } from "@/lib/auth/outage";
 import { requireAdmin } from "@/lib/auth/session";
+import { logFailure } from "@/lib/log-failure";
 import { prisma } from "@/lib/prisma/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -47,11 +49,16 @@ export async function changePassword(formData: FormData) {
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
   const { error: badPassword } = await verifier.auth.signInWithPassword({ email: me.email, password: r.data.current });
+  if (isAuthOutage(badPassword)) redirect(withMessage(BACK, "error", AUTH_UNAVAILABLE));
   if (badPassword) redirect(withMessage(BACK, "error", "Current password is incorrect"));
 
   const { error } = await createAdminClient().auth.admin.updateUserById(me.id, { password: r.data.next });
-  if (error) redirect(withMessage(BACK, "error", error.message));
+  if (error) {
+    logFailure("change password", error);
+    redirect(withMessage(BACK, "error", isAuthOutage(error) ? AUTH_UNAVAILABLE : "The password wasn't changed. Choose a stronger one or try again."));
+  }
 
-  await audit(me, { action: "update", entity: "AdminUser", entityId: me.id, summary: "Changed own password" });
+  // The password is already changed: a failed log entry must not report otherwise.
+  await audit(me, { action: "update", entity: "AdminUser", entityId: me.id, summary: "Changed own password" }).catch((e) => logFailure("audit password change", e));
   redirect(withMessage(BACK, "ok", "Password changed"));
 }

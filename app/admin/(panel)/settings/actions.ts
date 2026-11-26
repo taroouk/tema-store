@@ -95,8 +95,10 @@ export async function saveSettings(formData: FormData) {
     googleVerification: r.data.googleVerification || null,
     bingVerification: r.data.bingVerification || null,
   };
-  await prisma.storeSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
-  await audit(admin, { action: "update", entity: "Settings", summary: "Updated store settings" });
+  await prisma.$transaction(async (tx) => {
+    await tx.storeSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
+    await audit(admin, { action: "update", entity: "Settings", summary: "Updated store settings" }, tx);
+  });
 
   updateTag(SETTINGS_TAG);
   revalidatePath("/", "layout");

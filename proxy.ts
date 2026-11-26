@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { AUTH_UNAVAILABLE, isAuthOutage } from "@/lib/auth/outage";
+
 /**
  * Refreshes the Supabase session and does an optimistic redirect for /admin.
  * Real authorization happens server-side in `requireAdmin()`.
@@ -29,8 +31,13 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
   const { pathname } = request.nextUrl;
+
+  // The sign-in service can't be reached: deny, but don't pretend the admin is signed out.
+  if (isAuthOutage(error) && pathname !== "/admin/login") {
+    return new NextResponse(AUTH_UNAVAILABLE, { status: 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
 
   if (!data.user && pathname !== "/admin/login") {
     return NextResponse.redirect(new URL("/admin/login", request.url));

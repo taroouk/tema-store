@@ -21,7 +21,8 @@ import { prisma } from "@/lib/prisma/client";
 
 import { PrintButton } from "@/components/admin/print-button";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { loadPaymentProof } from "@/lib/orders/payment-proof";
+import { PaymentProofView } from "@/components/admin/payment-proof-view";
 import { confirmPayment, deleteOrder, rejectPayment, updateOrder } from "../actions";
 
 export const metadata = { title: "Order" };
@@ -44,11 +45,7 @@ export default async function OrderPage({
   const ORDER = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
   const PAY = ["UNPAID", "AWAITING_VERIFICATION", "PAID", "REFUNDED", "FAILED"];
   const isTransfer = order.paymentMethod === "INSTAPAY" || order.paymentMethod === "WALLET";
-  let proofUrl: string | null = null;
-  if (order.paymentProof) {
-    const { data } = await createAdminClient().storage.from("payment-proofs").createSignedUrl(order.paymentProof, 600);
-    proofUrl = data?.signedUrl ?? null;
-  }
+  const proof = await loadPaymentProof(order.paymentProof);
 
   return (
     <>
@@ -113,18 +110,14 @@ export default async function OrderPage({
                 <div><dt className="text-neutral-500">Sent from</dt><dd className="font-mono">{order.paymentSender ?? "—"}</dd></div>
                 <div><dt className="text-neutral-500">Reference</dt><dd className="font-mono">{order.paymentReference ?? "—"}</dd></div>
               </dl>
-              {proofUrl ? (
-                <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="mt-4 block">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={proofUrl} alt="Customer payment screenshot" className="max-h-80 rounded-lg border border-neutral-200 object-contain" />
-                  <span className="mt-1 block text-xs text-neutral-500">Screenshot uploaded by the customer · opens full size</span>
-                </a>
-              ) : (
-                <p className="mt-4 text-sm text-neutral-500">No screenshot uploaded.</p>
-              )}
+              <PaymentProofView proof={proof} />
               {order.paymentStatus !== "PAID" && order.paymentStatus !== "REFUNDED" && (
                 <div className="no-print mt-5 flex flex-wrap gap-2">
-                  <form action={confirmPayment.bind(null, id)}><SubmitButton>Confirm payment received</SubmitButton></form>
+                  {order.status === "PENDING" ? (
+                    <form action={confirmPayment.bind(null, id)}><SubmitButton>Confirm payment received</SubmitButton></form>
+                  ) : (
+                    <p className="w-full text-sm text-neutral-600">This order is no longer pending. To record its payment, use Payment status under Fulfilment.</p>
+                  )}
                   {order.paymentStatus !== "FAILED" && (
                     <form action={rejectPayment.bind(null, id)}>
                       <ConfirmButton title="Mark payment as not received?" message="The order stays open so you can contact the customer. You can still confirm the payment later." confirmLabel="Not received">Not received</ConfirmButton>
@@ -159,6 +152,9 @@ export default async function OrderPage({
         <Card title="Fulfilment" className="no-print">
           {/* key: when the server changes status/payment (e.g. "Confirm payment received"), the form must pick up the new values instead of keeping stale uncontrolled ones */}
           <form key={`${order.status}-${order.paymentStatus}-${order.updatedAt.getTime()}`} action={updateOrder.bind(null, id)} className="space-y-4">
+            {/* What this form was loaded with: the save is refused if the order has changed since. */}
+            <input type="hidden" name="expectedStatus" value={order.status} />
+            <input type="hidden" name="expectedUpdatedAt" value={order.updatedAt.toISOString()} />
             <Field label="Order status">
               <select name="status" defaultValue={order.status} className={inputCls}>
                 {ORDER.map((s) => <option key={s} value={s}>{s.toLowerCase()}</option>)}

@@ -10,8 +10,10 @@ import { prisma } from "@/lib/prisma/client";
 
 export async function deleteSubscriber(id: string) {
   const admin = await requireAdmin("marketing:manage");
-  const s = await prisma.subscriber.delete({ where: { id } });
-  await audit(admin, { action: "delete", entity: "Subscriber", entityId: id, summary: `Deleted subscriber ${s.email}` });
+  await prisma.$transaction(async (tx) => {
+    const s = await tx.subscriber.delete({ where: { id } });
+    await audit(admin, { action: "delete", entity: "Subscriber", entityId: id, summary: `Deleted subscriber ${s.email}` }, tx);
+  });
   revalidatePath("/admin/subscribers");
   redirect(withMessage("/admin/subscribers", "ok", "Subscriber deleted"));
 }

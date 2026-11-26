@@ -6,6 +6,9 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { GOVERNORATES, normalizeEgyptianPhone } from "@/lib/egypt";
+import { logFailure } from "@/lib/log-failure";
+import { colorSlug, compareAttempt, orderIdForAttempt } from "@/lib/orders/attempt";
+import { holdsStock } from "@/lib/orders/release";
 import { notifyNewOrder } from "@/lib/notify";
 import { publishAdminEvent } from "@/lib/realtime";
 import { priceForSize } from "@/lib/size-price";
@@ -43,7 +46,13 @@ async function checkCoupon(
 
 export async function validateCoupon(code: string, subtotal: number) {
   if (!(await rateLimit("coupon", 20, 10 * 60_000))) return null;
-  const r = await checkCoupon(prisma, String(code).slice(0, 40), Number(subtotal) || 0);
+  let r: CouponCheck;
+  try {
+    r = await checkCoupon(prisma, String(code).slice(0, 40), Number(subtotal) || 0);
+  } catch (e) {
+    logFailure("validateCoupon", e);
+    return { ok: false as const, error: "We couldn't check that coupon right now. Please try again." };
+  }
   return r.ok
     ? { ok: true as const, code: r.coupon.code, type: r.coupon.type, value: r.coupon.value }
     : { ok: false as const, error: r.error };
@@ -71,6 +80,7 @@ const OrderInput = z.object({
   paymentSender: z.string().trim().max(60).optional(),
   paymentReference: z.string().trim().max(60).optional(),
   website: z.string().max(0).optional(), // honeypot
+  attemptKey: z.string().uuid().optional(), // same value on every retry of one checkout attempt
   items: z
     .array(
       z.object({
@@ -86,7 +96,49 @@ const OrderInput = z.object({
 
 export type PlaceOrderResult =
   | { ok: true; orderNumber: number; email: string | null; method: "cod" | "instapay" | "wallet"; total: number; confirmUrl: string }
-  | { ok: false; error: string };
+  /** `newAttempt`: this attempt key is used up, so the next submit must use a new one. */
+  | { ok: false; error: string; newAttempt?: boolean };
+
+const GENERIC_FAILURE = "Something went wrong placing your order. Please try again.";
+const UNCONFIRMED =
+  "We couldn't confirm whether your order went through. Press Place Order again: it won't create a second order. If you already sent a payment, don't send it again.";
+
+type OrderData = z.infer<typeof OrderInput>;
+
+const METHOD = { cod: "COD", instapay: "INSTAPAY", wallet: "WALLET" } as const;
+
+function placed(order: { id: string; number: number; email: string | null; total: unknown }, method: OrderData["paymentMethod"]): PlaceOrderResult {
+  return {
+    ok: true,
+    orderNumber: order.number,
+    email: order.email,
+    method,
+    total: Number(order.total),
+    confirmUrl: `/order/${order.number}?t=${signToken("order", `${order.number}:${order.id}`)}`,
+  };
+}
+
+/** The answer for an attempt that already has a saved order, or null if it has none. */
+async function earlierResult(orderId: string, data: OrderData): Promise<PlaceOrderResult | null> {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  if (!order) return null;
+  const match = compareAttempt(order, {
+    ...data,
+    phone: normalizeEgyptianPhone(data.phone)!,
+    email: data.email ?? null,
+    customerName: `${data.firstName} ${data.lastName}`,
+    paymentMethod: METHOD[data.paymentMethod],
+  });
+  if (match === "other-customer") return { ok: false, error: GENERIC_FAILURE, newAttempt: true };
+  if (match === "changed" || !holdsStock(order.status)) {
+    return {
+      ok: false,
+      newAttempt: true,
+      error: `Your earlier attempt was already received as order #${order.number}${holdsStock(order.status) ? "" : " (since cancelled)"}. Check it in Track Order before ordering again. Pressing Place Order again creates a separate order.`,
+    };
+  }
+  return placed(order, data.paymentMethod);
+}
 
 export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!(await rateLimit("order", 10, 10 * 60_000))) {
@@ -100,7 +152,27 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
   const data = parsed.data;
 
-  const settings = await getSettings();
+  // A retry of an attempt that was already saved gets that order back. This comes before the stock
+  // and settings checks, which could now fail even though the order exists.
+  let orderId: string | undefined;
+  if (data.attemptKey) {
+    try {
+      orderId = orderIdForAttempt(data.attemptKey);
+      const earlier = await earlierResult(orderId, data);
+      if (earlier) return earlier;
+    } catch (e) {
+      logFailure("placeOrder lookup", e);
+      return { ok: false, error: UNCONFIRMED };
+    }
+  }
+
+  let settings: Awaited<ReturnType<typeof getSettings>>;
+  try {
+    settings = await getSettings();
+  } catch (e) {
+    logFailure("placeOrder settings", e);
+    return { ok: false, error: GENERIC_FAILURE };
+  }
 
   if (!enabledPaymentMethods(settings.payments).includes(data.paymentMethod)) {
     return { ok: false, error: "That payment method is not available right now." };
@@ -114,8 +186,6 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       return { ok: false, error: "Enter the transfer reference number from your payment confirmation." };
     }
   }
-  const colorSlug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
   try {
     const order = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({
@@ -143,7 +213,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       const orderItems: Prisma.OrderItemCreateWithoutOrderInput[] = [];
       let subtotal = 0;
 
-      for (const line of lines.values()) {
+      // Lock stock rows in the same order as order changes do, so two requests can't deadlock.
+      for (const line of [...lines.values()].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
         const product = byId.get(line.productId)!;
         const variant = product.variants.find((v) => v.id === line.variantId)!;
 
@@ -215,6 +286,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
 
       return tx.order.create({
         data: {
+          // Primary key: a second order for the same attempt fails here and the whole transaction rolls back.
+          ...(orderId && { id: orderId }),
           customerId: customer.id,
           email: data.email ?? null,
           customerName,
@@ -245,51 +318,60 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     // Under a burst of simultaneous checkouts, wait in line for a database connection instead of failing.
     { maxWait: 15_000, timeout: 20_000 });
 
-    updateTag(CATALOG_TAG);
-    revalidatePath("/admin/orders");
-    after(() =>
-      publishAdminEvent({
-        type: "order.new",
-        scope: "orders",
-        title: `New order #${order.number}`,
-        body: `${order.customerName} · EGP ${Number(order.total).toLocaleString("en-US")}`,
-        href: `/admin/orders/${order.id}`,
-      })
-    );
-    // Emails / alerts run after the response is sent and can never fail the order.
-    after(() =>
-      notifyNewOrder(
-        {
-          id: order.id,
-          number: order.number,
-          email: order.email,
-          customerName: order.customerName,
-          phone: order.phone,
-          total: Number(order.total),
-          subtotal: Number(order.subtotal),
-          shippingFee: Number(order.shippingFee),
-          discount: Number(order.discount),
-          paymentMethod: order.paymentMethod,
-          paymentReference: order.paymentReference,
-          address: [data.address, data.city, data.governorate].join(", "),
-          items: order.items.map((i) => ({ name: i.name, color: i.color, size: i.size, quantity: i.quantity, unitPrice: Number(i.unitPrice) })),
-        },
-        process.env.ORDER_NOTIFY_EMAIL || settings.supportEmail || null
-      ).catch((e) => console.error("[notify] new order", e))
-    );
+    // The order is committed. Nothing below may turn that into a failure.
+    try {
+      updateTag(CATALOG_TAG);
+      revalidatePath("/admin/orders");
+      after(() =>
+        publishAdminEvent({
+          type: "order.new",
+          scope: "orders",
+          title: `New order #${order.number}`,
+          body: `${order.customerName} · EGP ${Number(order.total).toLocaleString("en-US")}`,
+          href: `/admin/orders/${order.id}`,
+        })
+      );
+      // Emails / alerts run after the response is sent and can never fail the order.
+      after(() =>
+        notifyNewOrder(
+          {
+            id: order.id,
+            number: order.number,
+            email: order.email,
+            customerName: order.customerName,
+            phone: order.phone,
+            total: Number(order.total),
+            subtotal: Number(order.subtotal),
+            shippingFee: Number(order.shippingFee),
+            discount: Number(order.discount),
+            paymentMethod: order.paymentMethod,
+            paymentReference: order.paymentReference,
+            address: [data.address, data.city, data.governorate].join(", "),
+            items: order.items.map((i) => ({ name: i.name, color: i.color, size: i.size, quantity: i.quantity, unitPrice: Number(i.unitPrice) })),
+          },
+          process.env.ORDER_NOTIFY_EMAIL || settings.supportEmail || null
+        ).catch((e) => logFailure("notify new order", e))
+      );
+    } catch (e) {
+      logFailure("placeOrder after commit", e);
+    }
 
-    return {
-      ok: true,
-      orderNumber: order.number,
-      email: order.email,
-      method: data.paymentMethod,
-      total: Number(order.total),
-      confirmUrl: `/order/${order.number}?t=${signToken("order", `${order.number}:${order.id}`)}`,
-    };
+    return placed(order, data.paymentMethod);
   } catch (e) {
+    // The order may exist after all: a competing request with the same key won, or the commit
+    // succeeded and only its reply was lost.
+    if (orderId) {
+      try {
+        const earlier = await earlierResult(orderId, data);
+        if (earlier) return earlier;
+      } catch (lookupError) {
+        logFailure("placeOrder recheck", lookupError);
+        return { ok: false, error: UNCONFIRMED };
+      }
+    }
     if (e instanceof CheckoutError) return { ok: false, error: e.message };
-    console.error("placeOrder failed", e);
-    return { ok: false, error: "Something went wrong placing your order. Please try again." };
+    logFailure("placeOrder", e);
+    return { ok: false, error: GENERIC_FAILURE };
   }
 }
 

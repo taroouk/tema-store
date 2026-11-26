@@ -43,6 +43,8 @@ export function ImageField({
       if (error) return void toast.error("Upload failed");
       setUrl(ticket.publicUrl);
       toast.success("Photo uploaded — press Save to keep it");
+    } catch {
+      toast.error("Upload failed. Please try again.");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";

@@ -20,6 +20,7 @@
     "db:seed:content": "tsx scripts/seed-content.ts",
     "db:clear-demo": "tsx scripts/clear-demo-catalog.ts",
     "test:integration": "RUN_INTEGRATION=1 vitest run tests/integration",
+    "test:db:migrate": "prisma migrate deploy --config prisma.test.config.ts",
     "qa:db": "node scripts/qa/db-integrity.cjs",
     "qa:roles": "node scripts/qa/roles.cjs",
     "qa:a11y": "node scripts/qa/a11y.cjs",
@@ -68,5 +69,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "effect": "3.22.5"
   }
 }

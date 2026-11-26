@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { AUTH_UNAVAILABLE, isAuthOutage } from "@/lib/auth/outage";
+import { logFailure } from "@/lib/log-failure";
 import { prisma } from "@/lib/prisma/client";
 import { rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -25,10 +27,25 @@ export async function signIn(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
 
-  // Same message for every failure so accounts can't be enumerated.
+  const unavailable = `/admin/login?error=${encodeURIComponent(AUTH_UNAVAILABLE)}`;
+  if (isAuthOutage(error)) redirect(unavailable);
+
+  // Same message for every credential failure so accounts can't be enumerated.
   if (error || !data.user) redirect("/admin/login?error=Invalid+email+or+password");
 
-  const admin = await prisma.adminUser.findUnique({ where: { id: data.user.id } });
+  let admin: { isActive: boolean } | null = null;
+  let lookupFailed = false;
+  try {
+    admin = await prisma.adminUser.findUnique({ where: { id: data.user.id } });
+  } catch (e) {
+    logFailure("admin sign-in", e);
+    lookupFailed = true;
+  }
+  if (lookupFailed) {
+    // Don't leave a half-finished sign-in behind.
+    await supabase.auth.signOut().catch(() => undefined);
+    redirect(unavailable);
+  }
   if (!admin || !admin.isActive) {
     await supabase.auth.signOut();
     redirect("/admin/login?error=Invalid+email+or+password");

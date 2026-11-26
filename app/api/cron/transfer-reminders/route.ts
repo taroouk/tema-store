@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { siteConfig } from "@/constants/site";
+import { logFailure } from "@/lib/log-failure";
 import { sendEmail, sendTelegram } from "@/lib/notify";
 import { prisma } from "@/lib/prisma/client";
 import { getSettings } from "@/lib/settings";
@@ -25,32 +26,55 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const settings = await getSettings();
-  const cutoff = new Date(Date.now() - settings.unpaidHoldHours * 3_600_000);
-  const stale = await prisma.order.findMany({
-    where: {
-      paymentMethod: { in: ["INSTAPAY", "WALLET"] },
-      paymentStatus: { in: ["AWAITING_VERIFICATION", "UNPAID"] },
-      status: { notIn: ["CANCELLED", "REFUNDED", "DELIVERED"] },
+  let settings: Awaited<ReturnType<typeof getSettings>>;
+  let total: number;
+  let stale: { number: number; customerName: string; total: unknown; paymentReference: string | null; createdAt: Date }[];
+  try {
+    settings = await getSettings();
+    const cutoff = new Date(Date.now() - settings.unpaidHoldHours * 3_600_000);
+    const where = {
+      paymentMethod: { in: ["INSTAPAY" as const, "WALLET" as const] },
+      paymentStatus: { in: ["AWAITING_VERIFICATION" as const, "UNPAID" as const] },
+      status: { notIn: ["CANCELLED" as const, "REFUNDED" as const, "DELIVERED" as const] },
       createdAt: { lt: cutoff },
-    },
-    orderBy: { createdAt: "asc" },
-    take: 50,
-    select: { number: true, customerName: true, total: true, paymentReference: true, createdAt: true },
-  });
-
-  if (stale.length) {
-    const lines = [
-      `⏰ ${stale.length} transfer order${stale.length === 1 ? "" : "s"} waiting for payment confirmation for more than ${settings.unpaidHoldHours}h:`,
-      ...stale.map((o) => `• #${o.number} ${o.customerName} — EGP ${Number(o.total)} (ref ${o.paymentReference ?? "n/a"})`),
-      `Confirm or cancel them: ${siteConfig.url}/admin/orders?pay=verify`,
-    ];
-    const to = process.env.ORDER_NOTIFY_EMAIL || settings.supportEmail;
-    await Promise.allSettled([
-      to ? sendEmail({ to, subject: `${stale.length} transfer order(s) need your attention`, html: `<pre style="font:14px/22px Arial;white-space:pre-wrap">${lines.join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`, text: lines.join("\n") }) : Promise.resolve(false),
-      sendTelegram(lines.join("\n")),
-    ]);
+    };
+    total = await prisma.order.count({ where });
+    stale = await prisma.order.findMany({
+      where,
+      orderBy: { createdAt: "asc" },
+      take: 50,
+      select: { number: true, customerName: true, total: true, paymentReference: true, createdAt: true },
+    });
+  } catch (e) {
+    logFailure("transfer reminders", e);
+    return Response.json({ error: "Temporarily unavailable" }, { status: 503 });
   }
+  if (!stale.length) return Response.json({ stale: 0, sent: 0, failed: 0 });
 
-  return Response.json({ stale: stale.length });
+  const lines = [
+    `⏰ ${total} transfer order${total === 1 ? "" : "s"} waiting for payment confirmation for more than ${settings.unpaidHoldHours}h:`,
+    ...stale.map((o) => `• #${o.number} ${o.customerName} — EGP ${Number(o.total)} (ref ${o.paymentReference ?? "n/a"})`),
+    ...(total > stale.length ? [`…and ${total - stale.length} more.`] : []),
+    `Confirm or cancel them: ${siteConfig.url}/admin/orders?pay=verify`,
+  ];
+
+  // Only channels that are set up count: an unconfigured one is neither a success nor a failure.
+  const attempts: Promise<boolean>[] = [];
+  const to = process.env.ORDER_NOTIFY_EMAIL || settings.supportEmail;
+  if (to && process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
+    attempts.push(sendEmail({ to, subject: `${total} transfer order(s) need your attention`, html: `<pre style="font:14px/22px Arial;white-space:pre-wrap">${lines.join("\n").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`, text: lines.join("\n") }));
+  }
+  if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) attempts.push(sendTelegram(lines.join("\n")));
+
+  const results = await Promise.allSettled(attempts);
+  const sent = results.filter((r) => r.status === "fulfilled" && r.value === true).length;
+  const failed = results.length - sent;
+
+  // Nobody was told: answer with an error so the scheduler records a failure and can retry.
+  if (sent === 0) {
+    const error = results.length ? "Every reminder channel failed" : "No reminder channel is configured";
+    console.error(`[transfer reminders] ${error}`);
+    return Response.json({ stale: total, sent, failed, error }, { status: 502 });
+  }
+  return Response.json({ stale: total, sent, failed });
 }
