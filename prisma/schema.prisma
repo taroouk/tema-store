@@ -370,3 +370,13 @@ model FaqItem {
 
   @@index([position])
 }
+
+/// Daily store traffic: totals only, nothing about who visited.
+model SiteVisitDay {
+  /// Calendar day in Egypt (Africa/Cairo)
+  day      DateTime @id @db.Date
+  /// Browsers seen that day (each counts itself once)
+  visitors Int      @default(0)
+  /// Page views that day
+  views    Int      @default(0)
+}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ExportLink, PageHeader, Pagination, Table, td, th, btnGhostCls, inputCls } from "@/components/admin/ui";
 import { dateTime, money } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/auth/session";
+import { isEarned } from "@/lib/orders/revenue";
 import { prisma } from "@/lib/prisma/client";
 
 export const metadata = { title: "Customers" };
@@ -32,7 +33,7 @@ export default async function CustomersPage({
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { orders: { select: { total: true, status: true } } },
+      include: { orders: { select: { total: true, status: true, paymentStatus: true } } },
     }),
     prisma.customer.count({ where }),
   ]);
@@ -61,14 +62,14 @@ export default async function CustomersPage({
         </thead>
         <tbody>
           {customers.map((c) => {
-            const valid = c.orders.filter((o) => !["CANCELLED", "REFUNDED"].includes(o.status));
+            const earned = c.orders.filter(isEarned);
             return (
               <tr key={c.id}>
                 <td className={td}><Link href={`/admin/customers/${c.id}`} className="font-medium hover:underline">{c.name}</Link></td>
                 <td className={td}>{c.email ?? <span className="text-neutral-500">—</span>}</td>
                 <td className={td}>{c.phone ?? "—"}</td>
                 <td className={td}>{c.orders.length}</td>
-                <td className={td}>{money(valid.reduce((n, o) => n + Number(o.total), 0))}</td>
+                <td className={td}>{money(earned.reduce((n, o) => n + Number(o.total), 0))}</td>
                 <td className={td}>{dateTime(c.createdAt)}</td>
               </tr>
             );

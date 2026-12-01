@@ -4,6 +4,7 @@ import { BarList, SalesChart, type DayPoint } from "@/components/admin/charts";
 import { ExportLink, Card, PageHeader, Table, td, th } from "@/components/admin/ui";
 import { money } from "@/lib/admin/format";
 import { requireAdmin } from "@/lib/auth/session";
+import { EARNED_WHERE, isEarned } from "@/lib/orders/revenue";
 import { prisma } from "@/lib/prisma/client";
 
 export const metadata = { title: "Reports" };
@@ -27,10 +28,10 @@ export default async function ReportsPage({
   const [orders, items, customers, coupons] = await Promise.all([
     prisma.order.findMany({
       where: { createdAt: { gte: since }, status: COUNTED },
-      select: { createdAt: true, total: true, paymentMethod: true, customerId: true, customerName: true, email: true, phone: true },
+      select: { createdAt: true, total: true, status: true, paymentStatus: true, paymentMethod: true, customerId: true, customerName: true, email: true, phone: true },
     }),
     prisma.orderItem.findMany({
-      where: { order: { createdAt: { gte: since }, status: COUNTED } },
+      where: { order: { createdAt: { gte: since }, ...EARNED_WHERE } },
       select: { quantity: true, unitPrice: true, product: { select: { category: { select: { name: true } } } } },
     }),
     prisma.customer.count({ where: { createdAt: { gte: since } } }),
@@ -42,12 +43,14 @@ export default async function ReportsPage({
     }),
   ]);
 
-  const sales = orders.reduce((n, o) => n + Number(o.total), 0);
+  // Money counts only for delivered or paid orders; order and buyer counts include open orders.
+  const earned = orders.filter(isEarned);
+  const sales = earned.reduce((n, o) => n + Number(o.total), 0);
 
   // Bucket by month for long ranges, by day for the shortest.
   const monthly = range > 30;
   const buckets = new Map<string, DayPoint>();
-  for (const o of orders) {
+  for (const o of earned) {
     const d = o.createdAt;
     const key = monthly ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : d.toDateString();
     const label = monthly ? d.toLocaleString("en-GB", { month: "short" }) : `${d.getDate()}/${d.getMonth() + 1}`;
@@ -70,18 +73,18 @@ export default async function ReportsPage({
     byMethod.set(o.paymentMethod, (byMethod.get(o.paymentMethod) ?? 0) + 1);
     const k = o.customerId ?? o.email ?? o.phone;
     const c = byCustomer.get(k) ?? { name: o.customerName, contact: o.email ?? o.phone, total: 0, orders: 0 };
-    c.total += Number(o.total);
+    if (isEarned(o)) c.total += Number(o.total);
     c.orders++;
     byCustomer.set(k, c);
   }
-  const top = [...byCustomer.values()].sort((a, b) => b.total - a.total).slice(0, 8);
+  const top = [...byCustomer.values()].filter((c) => c.total > 0).sort((a, b) => b.total - a.total).slice(0, 8);
   const repeat = [...byCustomer.values()].filter((c) => c.orders > 1).length;
 
   return (
     <>
       <PageHeader
         title="Reports"
-        description={`Performance over the last ${range} days (cancelled and refunded orders excluded).`}
+        description={`Performance over the last ${range} days. Money counts only delivered or paid orders; counts exclude cancelled and refunded ones.`}
         actions={
           <>
             <div className="inline-flex rounded-md border border-neutral-300 bg-white p-0.5 text-sm">

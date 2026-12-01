@@ -8,6 +8,7 @@ import { Badge, Card, Field, inputCls, orderTone, PageHeader, Table, td, th } fr
 import { dateTime, money } from "@/lib/admin/format";
 import { whatsappLink } from "@/lib/egypt";
 import { requireAdmin } from "@/lib/auth/session";
+import { isEarned } from "@/lib/orders/revenue";
 import { prisma } from "@/lib/prisma/client";
 
 import { deleteCustomer, saveCustomerNotes } from "./actions";
@@ -25,8 +26,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   });
   if (!customer) notFound();
 
-  const valid = customer.orders.filter((o) => !["CANCELLED", "REFUNDED"].includes(o.status));
-  const spent = valid.reduce((n, o) => n + Number(o.total), 0);
+  const earned = customer.orders.filter(isEarned);
+  const spent = earned.reduce((n, o) => n + Number(o.total), 0);
 
   return (
     <>
@@ -50,7 +51,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <div className="grid gap-4 sm:grid-cols-3">
             <Card><p className="text-sm text-neutral-500">Orders</p><p className="mt-1 text-2xl font-semibold">{customer.orders.length}</p></Card>
             <Card><p className="text-sm text-neutral-500">Total spent</p><p className="mt-1 text-2xl font-semibold">{money(spent)}</p></Card>
-            <Card><p className="text-sm text-neutral-500">Avg. order</p><p className="mt-1 text-2xl font-semibold">{money(valid.length ? Math.round(spent / valid.length) : 0)}</p></Card>
+            <Card><p className="text-sm text-neutral-500">Avg. order</p><p className="mt-1 text-2xl font-semibold">{money(earned.length ? Math.round(spent / earned.length) : 0)}</p></Card>
           </div>
           <Table>
             <thead>

@@ -3,9 +3,12 @@ import Link from "next/link";
 
 import { BarList, SalesChart, type DayPoint } from "@/components/admin/charts";
 import { Badge, Card, orderTone, PageHeader, Table, td, th } from "@/components/admin/ui";
+import { Visitors } from "@/components/admin/visitors";
 import { dateTime, money } from "@/lib/admin/format";
+import { loadVisitStats } from "@/lib/analytics/visits";
 import { can } from "@/lib/auth/permissions";
 import { requireAdmin } from "@/lib/auth/session";
+import { isEarned } from "@/lib/orders/revenue";
 import { prisma } from "@/lib/prisma/client";
 
 export const metadata = { title: "Dashboard" };
@@ -61,19 +64,21 @@ export default async function DashboardPage({
   const prevStart = new Date(start);
   prevStart.setDate(prevStart.getDate() - range);
 
+  const visits = await loadVisitStats(range);
+
   const [verifyCount, orders, prevOrders, newCustomers, prevCustomers, statusGroups, topItems, recent, lowStock, productCount] =
     await Promise.all([
       canOrders ? prisma.order.count({ where: { paymentStatus: "AWAITING_VERIFICATION" } }) : 0,
       canOrders
         ? prisma.order.findMany({
             where: { createdAt: { gte: start }, status: COUNTED },
-            select: { createdAt: true, total: true },
+            select: { createdAt: true, total: true, status: true, paymentStatus: true },
           })
         : [],
       canOrders
         ? prisma.order.findMany({
             where: { createdAt: { gte: prevStart, lt: start }, status: COUNTED },
-            select: { total: true },
+            select: { total: true, status: true, paymentStatus: true },
           })
         : [],
       canCustomers ? prisma.customer.count({ where: { createdAt: { gte: start } } }) : 0,
@@ -100,10 +105,13 @@ export default async function DashboardPage({
       canCatalog ? prisma.product.count({ where: { deletedAt: null, status: "ACTIVE" } }) : 0,
     ]);
 
-  const sales = orders.reduce((n, o) => n + Number(o.total), 0);
-  const prevSales = prevOrders.reduce((n, o) => n + Number(o.total), 0);
-  const aov = orders.length ? sales / orders.length : 0;
-  const prevAov = prevOrders.length ? prevSales / prevOrders.length : 0;
+  // Money counts only for delivered or paid orders; the order count stays all open and completed ones.
+  const earned = orders.filter(isEarned);
+  const prevEarned = prevOrders.filter(isEarned);
+  const sales = earned.reduce((n, o) => n + Number(o.total), 0);
+  const prevSales = prevEarned.reduce((n, o) => n + Number(o.total), 0);
+  const aov = earned.length ? sales / earned.length : 0;
+  const prevAov = prevEarned.length ? prevSales / prevEarned.length : 0;
 
   const points: DayPoint[] = Array.from({ length: range }, (_, i) => {
     const d = new Date(start);
@@ -116,7 +124,7 @@ export default async function DashboardPage({
     };
   });
   const index = new Map(points.map((p, i) => [p.date, i]));
-  for (const o of orders) {
+  for (const o of earned) {
     const p = points[index.get(o.createdAt.toDateString()) ?? -1];
     if (p) {
       p.sales += Number(o.total);
@@ -140,19 +148,17 @@ export default async function DashboardPage({
         title={`Welcome back, ${admin.name.split(" ")[0]}`}
         description={`Store performance for the last ${range} days.`}
         actions={
-          canOrders && (
-            <div className="inline-flex rounded-md border border-neutral-300 bg-white p-0.5 text-sm">
-              {RANGES.map((r) => (
-                <Link
-                  key={r}
-                  href={`/admin?range=${r}`}
-                  className={`rounded px-3 py-1.5 ${r === range ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
-                >
-                  {r}d
-                </Link>
-              ))}
-            </div>
-          )
+          <div className="inline-flex rounded-md border border-neutral-300 bg-white p-0.5 text-sm">
+            {RANGES.map((r) => (
+              <Link
+                key={r}
+                href={`/admin?range=${r}`}
+                className={`rounded px-3 py-1.5 ${r === range ? "bg-neutral-900 text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
+              >
+                {r}d
+              </Link>
+            ))}
+          </div>
         }
       />
       {sp.denied && (
@@ -174,14 +180,16 @@ export default async function DashboardPage({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {canOrders && (
           <>
-            <Stat label="Sales" value={money(sales)} delta={pct(sales, prevSales)} hint="vs previous period" />
+            <Stat label="Sales" value={money(sales)} delta={pct(sales, prevSales)} hint="delivered or paid only" />
             <Stat label="Orders" value={orders.length} delta={pct(orders.length, prevOrders.length)} hint="excl. cancelled" />
-            <Stat label="Avg. order value" value={money(Math.round(aov))} delta={pct(aov, prevAov)} />
+            <Stat label="Avg. order value" value={money(Math.round(aov))} delta={pct(aov, prevAov)} hint="delivered or paid only" />
           </>
         )}
         {canCustomers && <Stat label="New customers" value={newCustomers} delta={pct(newCustomers, prevCustomers)} />}
         {!canOrders && canCatalog && <Stat label="Active products" value={productCount} />}
       </div>
+
+      <Visitors stats={visits} range={range} />
 
       {canOrders && (
         <div className="mt-6 grid gap-6 xl:grid-cols-3">

@@ -12,6 +12,7 @@ import { Footer } from "@/components/layout/footer";
 import { SocialDock } from "@/components/layout/social-dock";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { MetaPixelPageView } from "@/components/analytics/meta-pixel-pageview";
+import { VisitBeacon } from "@/components/analytics/visit-beacon";
 import { META_PIXEL_ID, META_PIXEL_SCRIPT } from "@/lib/meta-pixel";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -86,6 +87,7 @@ export default async function RootLayout({
 >
 <ThemeSync />
 <MetaPixelPageView />
+<VisitBeacon />
 <noscript>
   {/* eslint-disable-next-line @next/next/no-img-element */}
   <img height="1" width="1" style={{ display: "none" }} alt="" src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`} />
