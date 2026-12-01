@@ -6,6 +6,7 @@ import { z } from "zod";
 import { PaymentInstructions } from "@/components/checkout/payment-instructions";
 import { ProofUploader } from "@/components/checkout/proof-uploader";
 import { Container } from "@/components/common/container";
+import { OrderNumberCard } from "@/components/orders/order-number-card";
 import { prisma } from "@/lib/prisma/client";
 import { getSettings } from "@/lib/settings";
 import { verifyToken } from "@/lib/tokens";
@@ -76,6 +77,8 @@ export default async function OrderPage({
             </>
           )}
         </p>
+
+        <OrderNumberCard number={order.number} />
 
         <div className="mt-8 grid gap-3 rounded-2xl bg-neutral-100 p-5 text-sm sm:grid-cols-2">
           <p><span className="text-neutral-500">Status · </span><strong>{STATUS_TEXT[order.status] ?? order.status}</strong></p>

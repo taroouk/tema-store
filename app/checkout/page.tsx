@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { isStorageImage } from "@/lib/utils";
 import Link from "next/link";
-import { Minus, Plus, Tag, Check, PackageSearch } from "lucide-react";
+import { Minus, Plus, Tag, Check } from "lucide-react";
 import { toast } from "sonner";
 
 import { Container } from "@/components/common/container";
@@ -210,15 +210,7 @@ export default function CheckoutPage() {
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <Input label="Email (optional)" name="email" type="email" autoComplete="email" placeholder="you@example.com" />
-                <Input label="Phone" name="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="01012345678" aria-describedby="phone-tracking-note" />
-              </div>
-
-              <div id="phone-tracking-note" className="mt-4 flex items-start gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm leading-6">
-                <PackageSearch size={18} className="mt-0.5 shrink-0" aria-hidden />
-                <p>
-                  <span dir="rtl" lang="ar" className="block text-right font-medium">رقم الموبايل ده هو اللي هتتابع بيه طلبك: اكتبه مع رقم الأوردر في صفحة تتبع الطلب. اتأكد إنه صحيح.</span>
-                  <span className="mt-1 block text-neutral-600">You&apos;ll track your order with this phone number and your order number. Please check it&apos;s correct.</span>
-                </p>
+                <Input label="Phone" name="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="01012345678" />
               </div>
             </div>
 
