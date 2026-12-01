@@ -112,17 +112,28 @@ export type TrackedOrder = {
   /** The email or phone the customer entered (used for the screenshot upload). */
   contact: string;
   createdAt: string;
+  subtotal: number;
+  shippingFee: number;
+  discount: number;
   total: number;
   currency: string;
-  items: { name: string; color: string; size: string; quantity: number }[];
+  /** City and governorate only: the street address isn't needed to follow an order. */
+  area: string;
+  items: { name: string; color: string; size: string; quantity: number; unitPrice: number; image: string | null }[];
 };
+
+/** Phone keyboards set to Arabic type ٠-٩ (or ۰-۹); orders are stored with 0-9. */
+const westernDigits = (v: string) => v.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) & 0xf));
 
 export async function trackOrder(
   _prev: TrackState,
   formData: FormData
 ): Promise<NonNullable<TrackState>> {
   const values = pick(formData, ["number", "contact"]);
-  const r = Track.safeParse({ number: String(formData.get("number") ?? "").replace(/^#/, ""), contact: formData.get("contact") });
+  const r = Track.safeParse({
+    number: westernDigits(String(formData.get("number") ?? "")).trim().replace(/^#/, ""),
+    contact: westernDigits(String(formData.get("contact") ?? "")),
+  });
   if (!r.success) return { error: "Enter your order number and the phone number or email you used at checkout.", values };
   if (!(await rateLimit("track", 10, 10 * 60_000))) return { error: "Too many attempts. Please try again later.", values };
 
@@ -135,6 +146,7 @@ export async function trackOrder(
   }
   // Same message whether the number or the contact was wrong, so orders can't be enumerated.
   if (!order) return { error: "We couldn't find an order matching those details.", values };
+  const address = (order.shippingAddress ?? {}) as Record<string, string>;
 
   return {
     order: {
@@ -144,9 +156,13 @@ export async function trackOrder(
       paymentMethod: order.paymentMethod,
       contact: r.data.contact,
       createdAt: order.createdAt.toISOString(),
+      subtotal: Number(order.subtotal),
+      shippingFee: Number(order.shippingFee),
+      discount: Number(order.discount),
       total: Number(order.total),
       currency: order.currency,
-      items: order.items.map((i) => ({ name: i.name, color: i.color, size: i.size, quantity: i.quantity })),
+      area: [address.city, address.governorate].filter(Boolean).join(", "),
+      items: order.items.map((i) => ({ name: i.name, color: i.color, size: i.size, quantity: i.quantity, unitPrice: Number(i.unitPrice), image: i.image })),
     },
   };
 }
