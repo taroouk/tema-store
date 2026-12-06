@@ -41,7 +41,10 @@ export function CartDrawer() {
     })
     .filter((l): l is NonNullable<typeof l> => l !== null);
 
-  const subtotal = lines.reduce((n, l) => n + priceForSize(l.product, l.item.size) * l.item.quantity, 0);
+  const subtotal = lines.reduce(
+    (n, l) => n + priceForSize(l.product, l.item.size) * l.item.quantity,
+    0,
+  );
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
   const remaining = Math.max(0, freeShippingThreshold - subtotal);
   const progress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
@@ -49,7 +52,12 @@ export function CartDrawer() {
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Shopping bag">
+        <div
+          className="fixed inset-0 z-[70]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Shopping bag"
+        >
           <motion.button
             aria-label="Close bag"
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
@@ -69,16 +77,26 @@ export function CartDrawer() {
               <h2 className="text-lg font-semibold">
                 Your bag <span className="text-neutral-500">({count})</span>
               </h2>
-              <button onClick={close} aria-label="Close bag" className="rounded-full p-2 transition hover:bg-neutral-100">
+              <button
+                onClick={close}
+                aria-label="Close bag"
+                className="rounded-full p-2 transition hover:bg-neutral-100"
+              >
                 <X size={20} />
               </button>
             </header>
 
             {lines.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-                <ShoppingBag size={40} strokeWidth={1.2} className="text-neutral-500" />
+                <ShoppingBag
+                  size={40}
+                  strokeWidth={1.2}
+                  className="text-neutral-500"
+                />
                 <p className="text-lg font-medium">Your bag is empty</p>
-                <p className="text-sm text-neutral-500">Add a piece you love and it will show up here.</p>
+                <p className="text-sm text-neutral-500">
+                  Add a piece you love and it will show up here.
+                </p>
                 <Link
                   href="/new-in"
                   onClick={close}
@@ -93,14 +111,19 @@ export function CartDrawer() {
                   <p>
                     {remaining > 0 ? (
                       <>
-                        Add <strong>EGP {remaining.toLocaleString("en-US")}</strong> more for free shipping
+                        Add{" "}
+                        <strong>EGP {remaining.toLocaleString("en-US")}</strong>{" "}
+                        more for free shipping
                       </>
                     ) : (
                       <strong>You&apos;ve unlocked free shipping 🎉</strong>
                     )}
                   </p>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200">
-                    <div className="h-full rounded-full bg-foreground transition-all duration-500" style={{ width: `${progress}%` }} />
+                    <div
+                      className="h-full rounded-full bg-foreground transition-all duration-500"
+                      style={{ width: `${progress}%` }}
+                    />
                   </div>
                 </div>
 
@@ -108,33 +131,86 @@ export function CartDrawer() {
                   {lines.map(({ item, product }) => {
                     const image = product.images[0];
                     return (
-                      <li key={`${item.productId}-${item.colorId}-${item.size}`} className="flex gap-4 py-5">
-                        <Link href={`/products/${product.slug}`} onClick={close} className="relative h-28 w-22 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
-                          {image && <Image src={image.src} unoptimized={isStorageImage(image.src)} alt={image.alt} fill sizes="88px" className="object-cover" />}
+                      <li
+                        key={`${item.productId}-${item.colorId}-${item.size}`}
+                        className="flex gap-4 py-5"
+                      >
+                        <Link
+                          href={`/products/${product.slug}`}
+                          onClick={close}
+                          className="relative h-28 w-22 shrink-0 overflow-hidden rounded-xl bg-neutral-100"
+                        >
+                          {image && (
+                            <Image
+                              src={image.src}
+                              unoptimized={isStorageImage(image.src)}
+                              alt={image.alt}
+                              fill
+                              sizes="88px"
+                              className="object-contain"
+                            />
+                          )}
                         </Link>
                         <div className="flex flex-1 flex-col justify-between">
                           <div className="flex justify-between gap-3">
                             <div>
-                              <Link href={`/products/${product.slug}`} onClick={close} className="text-sm font-medium hover:underline">
+                              <Link
+                                href={`/products/${product.slug}`}
+                                onClick={close}
+                                className="text-sm font-medium hover:underline"
+                              >
                                 {product.name}
                               </Link>
                               <p className="mt-1 text-xs text-neutral-500">
                                 Size {item.size}
                               </p>
                             </div>
-                            <p className="text-sm font-medium">EGP {(priceForSize(product, item.size) * item.quantity).toLocaleString("en-US")}</p>
+                            <p className="text-sm font-medium">
+                              EGP{" "}
+                              {(
+                                priceForSize(product, item.size) * item.quantity
+                              ).toLocaleString("en-US")}
+                            </p>
                           </div>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center rounded-full border border-neutral-300">
-                              <button aria-label="Decrease quantity" onClick={() => decrease(item.productId, item.colorId, item.size)} className="flex h-8 w-8 items-center justify-center">
+                              <button
+                                aria-label="Decrease quantity"
+                                onClick={() =>
+                                  decrease(
+                                    item.productId,
+                                    item.colorId,
+                                    item.size,
+                                  )
+                                }
+                                className="flex h-8 w-8 items-center justify-center"
+                              >
                                 <Minus size={14} />
                               </button>
-                              <span className="w-7 text-center text-sm tabular-nums">{item.quantity}</span>
-                              <button aria-label="Increase quantity" onClick={() => increase(item.productId, item.colorId, item.size)} className="flex h-8 w-8 items-center justify-center">
+                              <span className="w-7 text-center text-sm tabular-nums">
+                                {item.quantity}
+                              </span>
+                              <button
+                                aria-label="Increase quantity"
+                                onClick={() =>
+                                  increase(
+                                    item.productId,
+                                    item.colorId,
+                                    item.size,
+                                  )
+                                }
+                                className="flex h-8 w-8 items-center justify-center"
+                              >
                                 <Plus size={14} />
                               </button>
                             </div>
-                            <button aria-label="Remove item" onClick={() => remove(item.productId, item.colorId, item.size)} className="text-neutral-500 transition hover:text-red-500">
+                            <button
+                              aria-label="Remove item"
+                              onClick={() =>
+                                remove(item.productId, item.colorId, item.size)
+                              }
+                              className="text-neutral-500 transition hover:text-red-500"
+                            >
                               <Trash2 size={16} />
                             </button>
                           </div>
@@ -149,7 +225,9 @@ export function CartDrawer() {
                     <span>Subtotal</span>
                     <span>EGP {subtotal.toLocaleString("en-US")}</span>
                   </div>
-                  <p className="text-xs text-neutral-500">Shipping and discounts are calculated at checkout.</p>
+                  <p className="text-xs text-neutral-500">
+                    Shipping and discounts are calculated at checkout.
+                  </p>
                   <Link
                     href="/checkout"
                     onClick={close}
@@ -157,7 +235,11 @@ export function CartDrawer() {
                   >
                     Checkout
                   </Link>
-                  <Link href="/cart" onClick={close} className="block text-center text-sm text-neutral-500 underline-offset-4 hover:underline">
+                  <Link
+                    href="/cart"
+                    onClick={close}
+                    className="block text-center text-sm text-neutral-500 underline-offset-4 hover:underline"
+                  >
                     View full bag
                   </Link>
                 </footer>

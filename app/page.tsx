@@ -12,7 +12,9 @@ import { siteConfig } from "@/constants/site";
 import { getSettings } from "@/lib/settings";
 
 export const metadata = {
-  title: { absolute: "Tema Label | Tema Store — Premium Everyday Essentials in Egypt" },
+  title: {
+    absolute: "Tema Label | Tema Store — Premium Everyday Essentials in Egypt",
+  },
   alternates: { canonical: "/" },
 };
 

@@ -4,6 +4,7 @@ import { Container } from "@/components/common/container";
 import { EmptyCart } from "@/components/cart/empty-cart";
 import { CartItem } from "@/components/cart/cart-item";
 import { CartSummary } from "@/components/cart/cart-summary";
+import { PageHero } from "@/components/common/page-hero";
 
 import { useCartStore } from "@/stores/cart-store";
 
@@ -15,20 +16,13 @@ export default function CartPage() {
   return (
     <Container>
       <section className="py-16">
-        <div className="mb-12">
-          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
-            Shopping Cart
-          </span>
-
-          <h1
-            className="mt-4 text-5xl"
-            style={{
-              fontFamily: "var(--font-heading)",
-            }}
-          >
-            Your Cart
-          </h1>
-        </div>
+        <PageHero
+          eyebrow="Shopping Cart"
+          title="Your Cart"
+          word="Cart"
+          color="#1f5d63"
+          className="mb-12"
+        />
 
         {items.length === 0 ? (
           <EmptyCart />

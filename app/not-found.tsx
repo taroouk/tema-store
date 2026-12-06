@@ -2,34 +2,31 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Container } from "@/components/common/container";
+import { PageHero } from "@/components/common/page-hero";
 
 export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
     <Container>
-      <section className="flex flex-col items-center justify-center py-32 text-center">
-        <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
-          404
-        </span>
-
-        <h1
-          className="mt-4 text-5xl font-semibold md:text-6xl"
-          style={{ fontFamily: "var(--font-heading)" }}
+      <section className="py-16">
+        <PageHero
+          eyebrow="404"
+          title="Page Not Found"
+          word="404"
+          color="#6d1f33"
+          aside={
+            <Link
+              href="/"
+              className="inline-flex rounded-full bg-white px-8 py-4 text-xs font-semibold uppercase tracking-[0.18em] shadow-lg transition hover:bg-neutral-100"
+              style={{ color: "#111" }}
+            >
+              Back To Home
+            </Link>
+          }
         >
-          Page Not Found
-        </h1>
-
-        <p className="mt-5 max-w-md leading-8 text-neutral-500">
           The page you are looking for doesn&apos;t exist or has been moved.
-        </p>
-
-        <Link
-          href="/"
-          className="mt-10 rounded-full bg-foreground px-8 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-background transition hover:bg-neutral-800"
-        >
-          Back To Home
-        </Link>
+        </PageHero>
       </section>
     </Container>
   );

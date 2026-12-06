@@ -51,7 +51,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
               "relative aspect-[4/5] overflow-hidden rounded-xl border bg-neutral-100 transition-all",
               selectedImage.id === image.id
                 ? "border-foreground"
-                : "border-neutral-200 hover:border-neutral-400"
+                : "border-neutral-200 hover:border-neutral-400",
             )}
           >
             <Image
@@ -75,23 +75,35 @@ export function ProductGallery({ product }: ProductGalleryProps) {
         role="button"
         tabIndex={0}
         aria-label={zoom ? "Zoom out" : "Zoom in"}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggleZoom())}
+        onKeyDown={(e) =>
+          (e.key === "Enter" || e.key === " ") &&
+          (e.preventDefault(), toggleZoom())
+        }
         className={cn(
-          "relative aspect-[4/5] overflow-hidden rounded-3xl bg-neutral-100",
-          zoom ? "cursor-zoom-out" : "cursor-zoom-in"
+          "relative aspect-[4/5] overflow-hidden rounded-3xl",
+          zoom ? "cursor-zoom-out" : "cursor-zoom-in",
         )}
       >
-        <Image
-          key={selectedImage.id}
-          src={selectedImage.src}
-          unoptimized={isStorageImage(selectedImage.src)}
-          alt={selectedImage.alt}
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 50vw"
-          className={cn("object-contain transition-transform duration-300", zoom && "scale-[2]")}
-          style={zoom ? { transformOrigin: `${position.x}% ${position.y}%` } : undefined}
-        />
+        <div className={cn("absolute inset-0", !zoom && "tema-float")}>
+          <Image
+            key={selectedImage.id}
+            src={selectedImage.src}
+            unoptimized={isStorageImage(selectedImage.src)}
+            alt={selectedImage.alt}
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className={cn(
+              "object-contain transition-transform duration-300",
+              zoom && "scale-[2]",
+            )}
+            style={
+              zoom
+                ? { transformOrigin: `${position.x}% ${position.y}%` }
+                : undefined
+            }
+          />
+        </div>
 
         <span className="pointer-events-none absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white">
           {zoom ? <ZoomOut size={18} /> : <Search size={18} />}

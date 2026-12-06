@@ -5,6 +5,7 @@ import { Container } from "@/components/common/container";
 
 import { ProductGallery } from "@/components/product/details/product-gallery";
 import { ViewContent } from "@/components/analytics/view-content";
+import { ProductStage } from "@/components/product/details/product-stage";
 import { ProductInfo } from "@/components/product/details/product-info";
 import { ProductAccordion } from "@/components/product/details/product-accordion";
 import { RelatedProducts } from "@/components/product/details/related-products";
@@ -13,7 +14,8 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getProductBySlug } from "@/lib/catalog";
 import { siteConfig } from "@/constants/site";
 
-const absolute = (src: string) => (/^https?:\/\//.test(src) ? src : `${siteConfig.url}${src}`);
+const absolute = (src: string) =>
+  /^https?:\/\//.test(src) ? src : `${siteConfig.url}${src}`;
 
 interface ProductPageProps {
   params: Promise<{
@@ -33,11 +35,15 @@ export async function generateMetadata({
   }
 
   const url = `${siteConfig.url}/products/${product.slug}`;
-  const image = product.images[0]?.src ? absolute(product.images[0].src) : absolute(siteConfig.ogImage);
+  const image = product.images[0]?.src
+    ? absolute(product.images[0].src)
+    : absolute(siteConfig.ogImage);
 
   return {
     title: product.metaTitle || product.name,
-    description: product.metaDescription || `${product.description} Shop ${product.name} at ${siteConfig.name}.`,
+    description:
+      product.metaDescription ||
+      `${product.description} Shop ${product.name} at ${siteConfig.name}.`,
     alternates: {
       canonical: `/products/${product.slug}`,
     },
@@ -58,9 +64,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductPage({
-  params,
-}: ProductPageProps) {
+export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
 
   const product = await getProductBySlug(slug);
@@ -70,7 +74,9 @@ export default async function ProductPage({
   }
 
   const url = `${siteConfig.url}/products/${product.slug}`;
-  const image = product.images[0]?.src ? absolute(product.images[0].src) : absolute(siteConfig.ogImage);
+  const image = product.images[0]?.src
+    ? absolute(product.images[0].src)
+    : absolute(siteConfig.ogImage);
 
   const categoryLabel =
     product.category.charAt(0).toUpperCase() + product.category.slice(1);
@@ -83,7 +89,9 @@ export default async function ProductPage({
     "@type": "Product",
     name: product.name,
     description: product.description,
-    image: product.images.length ? product.images.map((i) => absolute(i.src)) : [image],
+    image: product.images.length
+      ? product.images.map((i) => absolute(i.src))
+      : [image],
     ...(product.sku ? { sku: product.sku, mpn: product.sku } : {}),
     ...(product.material ? { material: product.material.split("\n")[0] } : {}),
     url,
@@ -93,9 +101,12 @@ export default async function ProductPage({
     },
     offers: {
       ...(() => {
-        const all = [product.price, product.priceLarge, product.priceKids7, product.priceKids10].filter(
-          (n): n is number => n != null
-        );
+        const all = [
+          product.price,
+          product.priceLarge,
+          product.priceKids7,
+          product.priceKids10,
+        ].filter((n): n is number => n != null);
         const low = Math.min(...all);
         const high = Math.max(...all);
         return low !== high
@@ -133,15 +144,18 @@ export default async function ProductPage({
     <>
       <JsonLd data={[productJsonLd, breadcrumbJsonLd]} />
       <Container>
-        <section className="grid gap-16 py-16 lg:grid-cols-2">
-          <ProductGallery product={product} />
-
-          <ViewContent id={product.id} name={product.name} value={product.price} />
-          <ProductInfo product={product} />
-        </section>
+        <ViewContent
+          id={product.id}
+          name={product.name}
+          value={product.price}
+        />
+        <ProductStage
+          product={product}
+          gallery={<ProductGallery product={product} />}
+          info={<ProductInfo product={product} />}
+        />
 
         <ProductAccordion product={product} />
-
       </Container>
 
       <RelatedProducts product={product} />

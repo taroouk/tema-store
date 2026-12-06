@@ -1,6 +1,7 @@
 import { SocialLinks } from "@/components/common/social-links";
 import type { Metadata } from "next";
 import { Mail, MapPin, Phone } from "lucide-react";
+import { PageHero } from "@/components/common/page-hero";
 
 import { Container } from "@/components/common/container";
 import { Section } from "@/components/common/section";
@@ -28,25 +29,17 @@ export default async function ContactPage() {
   const hasSocials = Object.values(settings.links).some(Boolean);
 
   return (
-    <Section className="py-16">
+    <Section className="py-10">
       <Container>
-        <div className="max-w-3xl">
-          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
-            Support
-          </span>
-
-          <h1
-            className="mt-4 text-5xl font-semibold tracking-tight md:text-6xl"
-            style={{ fontFamily: "var(--font-heading)" }}
-          >
-            Contact Us
-          </h1>
-
-          <p className="mt-6 text-lg leading-8 text-neutral-600">
-            Questions about an order, a product, or anything else? Our team is
-            here to help.
-          </p>
-        </div>
+        <PageHero
+          eyebrow="Support"
+          title="Contact Us"
+          word="Hello"
+          color="#1f5d63"
+        >
+          Questions about an order, a product, or anything else? Our team is
+          here to help.
+        </PageHero>
 
         <div className="mt-16 grid gap-16 lg:grid-cols-2">
           {/* Details */}
@@ -59,7 +52,16 @@ export default async function ContactPage() {
                   Email
                 </h2>
                 <p className="mt-2 text-neutral-600">
-                  {settings.supportEmail ? <a href={`mailto:${settings.supportEmail}`} className="hover:underline">{settings.supportEmail}</a> : "Use the form and we will reply by email."}
+                  {settings.supportEmail ? (
+                    <a
+                      href={`mailto:${settings.supportEmail}`}
+                      className="hover:underline"
+                    >
+                      {settings.supportEmail}
+                    </a>
+                  ) : (
+                    "Use the form and we will reply by email."
+                  )}
                 </p>
               </div>
             </div>
@@ -70,7 +72,9 @@ export default async function ContactPage() {
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em]">
                   Phone
                 </h2>
-                <p className="mt-2 text-neutral-600">{settings.supportPhone || "Available soon"}</p>
+                <p className="mt-2 text-neutral-600">
+                  {settings.supportPhone || "Available soon"}
+                </p>
               </div>
             </div>
 
@@ -88,7 +92,9 @@ export default async function ContactPage() {
 
             {settings.storeHours && (
               <div>
-                <h2 className="text-sm font-semibold uppercase tracking-[0.18em]">Store Hours</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-[0.18em]">
+                  Store Hours
+                </h2>
                 <ul className="mt-3 space-y-2 text-neutral-600">
                   {settings.storeHours
                     .split("\n")
@@ -96,7 +102,10 @@ export default async function ContactPage() {
                     .filter(Boolean)
                     .map((line) => {
                       const i = line.indexOf(": ");
-                      const [day, hours] = i > 0 ? [line.slice(0, i), line.slice(i + 2).trim()] : [line, ""];
+                      const [day, hours] =
+                        i > 0
+                          ? [line.slice(0, i), line.slice(i + 2).trim()]
+                          : [line, ""];
                       return (
                         <li key={line} className="flex justify-between gap-4">
                           <span>{day}</span>
@@ -109,12 +118,12 @@ export default async function ContactPage() {
             )}
 
             {hasSocials && (
-            <div>
-              <h2 className="text-sm font-semibold uppercase tracking-[0.18em]">
-                Social
-              </h2>
-              <SocialLinks links={settings.links} className="mt-3" />
-            </div>
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-[0.18em]">
+                  Social
+                </h2>
+                <SocialLinks links={settings.links} className="mt-3" />
+              </div>
             )}
           </div>
 

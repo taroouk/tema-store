@@ -1,13 +1,15 @@
 import Image from "next/image";
 
+import { Watermark } from "@/components/common/watermark";
 import { Container } from "@/components/common/container";
 import { Section } from "@/components/common/section";
 
 export function BrandStory() {
   return (
-    <Section className="py-16 md:py-20">
+    <Section className="overflow-hidden py-16 md:py-20">
       <Container>
-        <div className="grid items-center gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16">
+        <Watermark word="Story" className="-top-4 right-0" />
+        <div className="relative grid items-center gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16">
           {/* Image */}
 
           <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5 lg:max-w-none">
@@ -16,7 +18,7 @@ export function BrandStory() {
               alt="Tema Label Brand Story"
               fill
               sizes="(min-width: 1024px) 40vw, 90vw"
-              className="object-cover object-[center_20%]"
+              className="object-contain"
             />
           </div>
 
@@ -25,7 +27,9 @@ export function BrandStory() {
           <div>
             <div className="mb-6 flex items-center gap-4">
               <span className="h-px w-10 bg-neutral-400" />
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">Our Story</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
+                Our Story
+              </span>
             </div>
 
             <h2
@@ -45,14 +49,14 @@ export function BrandStory() {
               </p>
 
               <p className="leading-8">
-                Every garment is crafted from premium fabrics and finished
-                with obsessive attention to detail — a minimal aesthetic built
-                on quality, not noise.
+                Every garment is crafted from premium fabrics and finished with
+                obsessive attention to detail — a minimal aesthetic built on
+                quality, not noise.
               </p>
             </div>
 
             <div className="mt-10 grid grid-cols-3 gap-3 md:gap-4">
-              <div className="rounded-2xl border border-neutral-200 p-4 md:p-5">
+              <div className="rounded-2xl border border-neutral-200 p-4 transition-colors duration-500 hover:bg-foreground hover:text-background md:p-5">
                 <p
                   className="text-2xl md:text-3xl font-semibold"
                   style={{ fontFamily: "var(--font-heading)" }}

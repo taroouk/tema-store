@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { X } from "lucide-react";
+import { PageHero } from "@/components/common/page-hero";
 
 import { Container } from "@/components/common/container";
 import { ProductCard } from "@/components/product/product-card";
@@ -14,37 +15,29 @@ export default function WishlistPage() {
   const remove = useWishlistStore((state) => state.remove);
   const clear = useWishlistStore((state) => state.clear);
 
-  const products = allProducts.filter((product) =>
-    items.includes(product.id)
-  );
+  const products = allProducts.filter((product) => items.includes(product.id));
 
   return (
     <Container>
       <section className="py-16">
-        <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
-              Saved Items
-            </span>
-
-            <h1
-              className="text-5xl"
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              Wishlist
-            </h1>
-          </div>
-
-          {products.length > 0 && (
-            <button
-              type="button"
-              onClick={clear}
-              className="text-sm font-medium uppercase tracking-[0.18em] text-neutral-500 transition hover:text-red-500"
-            >
-              Clear Wishlist
-            </button>
-          )}
-        </div>
+        <PageHero
+          eyebrow="Saved Items"
+          title="Wishlist"
+          color="#cc5a85"
+          className="mb-12"
+          aside={
+            products.length > 0 ? (
+              <button
+                type="button"
+                onClick={clear}
+                className="rounded-full bg-white/90 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] transition hover:bg-white"
+                style={{ color: "#111" }}
+              >
+                Clear Wishlist
+              </button>
+            ) : null
+          }
+        />
 
         {products.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-neutral-300 px-8 py-24 text-center">
