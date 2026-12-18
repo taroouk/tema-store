@@ -1,18 +1,38 @@
 import { describe, expect, it } from "vitest";
 
+import { DELIVERY_DESTINATIONS, governorateShippingFee } from "@/lib/egypt";
+import { DESTINATION_AR, DESTINATION_AREAS } from "@/lib/egypt-areas";
 import { couponDiscount, DEFAULT_PRICING, getShippingMethods, shippingFee } from "@/lib/pricing";
 
 describe("shippingFee", () => {
-  it("charges the standard fee below the free-shipping threshold", () => {
-    expect(shippingFee(1499, "standard", DEFAULT_PRICING)).toBe(80);
+  it("charges the regional fee for the governorate (rate card rounded up)", () => {
+    const f = (g: string) => shippingFee(100, "standard", DEFAULT_PRICING, g);
+    expect([f("Cairo"), f("Giza")]).toEqual([75, 75]);
+    expect([f("Alexandria"), f("Beheira")]).toEqual([85, 85]);
+    for (const g of ["Dakahlia", "Qalyubia", "Gharbia", "Kafr El Sheikh", "Monufia", "Sharqia", "Damietta", "Ismailia", "Port Said", "Suez"]) expect(f(g), g).toBe(85);
+    for (const g of ["Faiyum", "Beni Suef", "Minya", "Asyut", "Sohag"]) expect(f(g), g).toBe(100);
+    for (const g of ["Qena", "Luxor", "Aswan", "Red Sea", "Matrouh"]) expect(f(g), g).toBe(110);
+    expect(f("North Coast")).toBe(120);
+    for (const g of ["North Sinai", "South Sinai", "New Valley"]) expect(f(g), g).toBe(140);
   });
-  it("is free at or above the threshold for standard delivery", () => {
-    expect(shippingFee(1500, "standard", DEFAULT_PRICING)).toBe(0);
+  it("has no free-shipping threshold", () => {
+    expect(shippingFee(50_000, "standard", DEFAULT_PRICING, "Cairo")).toBe(75);
+  });
+  it("covers every destination in the checkout list and has areas for each", () => {
+    for (const g of DELIVERY_DESTINATIONS) {
+      expect(governorateShippingFee(g), g).not.toBeNull();
+      expect(DESTINATION_AREAS[g]?.length, g).toBeGreaterThan(3);
+      expect(DESTINATION_AR[g], g).toBeTruthy();
+    }
+  });
+  it("falls back to the standard fee for an unknown governorate", () => {
+    expect(shippingFee(100, "standard", DEFAULT_PRICING)).toBe(80);
+    expect(shippingFee(100, "standard", DEFAULT_PRICING, "Atlantis")).toBe(80);
   });
   it("follows custom settings", () => {
     const s = { standardShippingFee: 50, freeShippingThreshold: 500 };
     expect(shippingFee(499, "standard", s)).toBe(50);
-    expect(shippingFee(500, "standard", s)).toBe(0);
+    expect(shippingFee(500, "standard", s)).toBe(50);
     expect(getShippingMethods(s).map((m) => m.price)).toEqual([50]);
   });
 });

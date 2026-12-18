@@ -63,8 +63,9 @@ export default async function SettingsPage() {
         </Card>
         <Card title="Shipping (EGP)">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Standard delivery fee"><input name="standardShippingFee" type="number" min={0} step="1" required defaultValue={s.standardShippingFee} className={inputCls} /></Field>
-            <Field label="Free standard shipping from" hint="Order subtotal"><input name="freeShippingThreshold" type="number" min={0} step="1" required defaultValue={s.freeShippingThreshold} className={inputCls} /></Field>
+            <Field label="Fallback delivery fee" hint="Delivery is priced per governorate (lib/egypt.ts); this is only used for an unrecognised one"><input name="standardShippingFee" type="number" min={0} step="1" required defaultValue={s.standardShippingFee} className={inputCls} /></Field>
+            {/* Free shipping was removed; keep the stored value untouched. */}
+            <input type="hidden" name="freeShippingThreshold" value={s.freeShippingThreshold} />
           </div>
         </Card>
         <Card title="Buy more, save more offer / عرض الكمية">

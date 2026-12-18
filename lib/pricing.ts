@@ -1,3 +1,5 @@
+import { governorateShippingFee } from "@/lib/egypt";
+
 /** Pricing rules shared by the checkout UI and the server (the server is the source of truth). */
 export interface PricingSettings {
   standardShippingFee: number;
@@ -112,12 +114,16 @@ export function enabledPaymentMethods(p: PaymentConfig): PaymentMethodId[] {
 
 export function getShippingMethods(s: PricingSettings) {
   return [
-    { id: "standard" as const, label: "Standard Delivery", detail: "2–4 business days", price: s.standardShippingFee },
+    { id: "standard" as const, label: "Standard Delivery", detail: "2–4 business days, price by governorate", price: s.standardShippingFee },
   ];
 }
 
-export function shippingFee(subtotal: number, _method: ShippingMethodId, s: PricingSettings) {
-  return subtotal >= s.freeShippingThreshold ? 0 : s.standardShippingFee;
+/**
+ * Delivery fee for a destination governorate (see SHIPPING_REGIONS). There is no free-shipping
+ * threshold any more; `standardShippingFee` is only the fallback for an unrecognised governorate.
+ */
+export function shippingFee(_subtotal: number, _method: ShippingMethodId, s: PricingSettings, governorate?: string | null) {
+  return governorateShippingFee(governorate) ?? s.standardShippingFee;
 }
 
 export interface CouponTerms {

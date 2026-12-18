@@ -23,7 +23,6 @@ export function CartDrawer() {
   const remove = useCartStore((s) => s.removeItem);
   const products = useCatalog();
   const pricing = usePricing();
-  const { freeShippingThreshold } = pricing;
 
   useEffect(() => {
     if (!open) return;
@@ -57,8 +56,6 @@ export function CartDrawer() {
   ).total;
   const offerPieces = lines.reduce((n, l) => (l.product.pairDiscount ? n + l.item.quantity : n), 0);
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
-  const remaining = Math.max(0, freeShippingThreshold - subtotal);
-  const progress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
 
   return (
     <AnimatePresence>
@@ -118,26 +115,6 @@ export function CartDrawer() {
               </div>
             ) : (
               <>
-                <div className="border-b border-neutral-200 px-6 py-4 text-sm">
-                  <p>
-                    {remaining > 0 ? (
-                      <>
-                        Add{" "}
-                        <strong>EGP {remaining.toLocaleString("en-US")}</strong>{" "}
-                        more for free shipping
-                      </>
-                    ) : (
-                      <strong>You&apos;ve unlocked free shipping 🎉</strong>
-                    )}
-                  </p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200">
-                    <div
-                      className="h-full rounded-full bg-foreground transition-all duration-500"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-
                 <ul className="flex-1 divide-y divide-neutral-200 overflow-y-auto px-6">
                   {lines.map(({ item, product }) => {
                     const image = product.images[0];
@@ -252,7 +229,7 @@ export function CartDrawer() {
                     </p>
                   )}
                   <p className="text-xs text-neutral-500">
-                    Shipping is added at checkout.
+                    Shipping is calculated at checkout by governorate.
                   </p>
                   <Link
                     href="/checkout"

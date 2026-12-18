@@ -77,20 +77,25 @@ These terms are governed by the laws of the Arab Republic of Egypt.`,
     slug: "shipping",
     title: "Shipping & Delivery",
     description: "{{storeName}} delivery areas, times and costs across Egypt.",
-    body: `We deliver across Egypt with care. Standard shipping is free on orders of {{freeThreshold}} or more.
+    body: `We deliver across Egypt with care. The delivery fee depends on your governorate and is shown at checkout before you pay.
 
 ## Delivery regions and times
 
-| Region | Time | Cost |
+| Region | Governorates | Cost |
 | --- | --- | --- |
-| Cairo & Giza | 1–2 business days | {{standardFee}} |
-| Alexandria | 2–3 business days | {{standardFee}} |
-| Other governorates | 3–4 business days | {{standardFee}} |
-| Orders of {{freeThreshold}} or more | 2–4 business days | Free |
+| Cairo & Giza | Cairo, Giza | EGP 75 |
+| Alexandria & Beheira | Alexandria, Beheira | EGP 85 |
+| Delta & Canal | Dakahlia, Qalyubia, Sharqia, Gharbia, Monufia, Kafr El Sheikh, Damietta, Port Said, Ismailia, Suez | EGP 85 |
+| North Upper Egypt | Faiyum, Beni Suef, Minya, Asyut, Sohag | EGP 100 |
+| South Upper Egypt | Qena, Luxor, Aswan, Red Sea, Matrouh | EGP 110 |
+| North Coast | Alamein, Marassi, Sidi Abdel Rahman, Ras El Hekma and the rest of the coast | EGP 120 |
+| Sinai & New Valley | North Sinai, South Sinai, New Valley | EGP 140 |
+
+Delivery takes 2–4 business days across Egypt.
 
 ## Shipping cost
 
-A flat rate of {{standardFee}} applies to standard delivery. Orders of {{freeThreshold}} or more ship free.
+The fee is per order and is calculated from your delivery governorate at checkout.
 
 ## Processing
 

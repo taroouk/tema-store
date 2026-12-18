@@ -18,7 +18,7 @@ export interface CartTotals {
   count: number;
 }
 
-import { cartDiscounts, shippingFee, type PricingSettings } from "@/lib/pricing";
+import { cartDiscounts, type PricingSettings } from "@/lib/pricing";
 
 export function getCartTotals(items: CartItem[], allProducts: Product[], pricing: PricingSettings): CartTotals {
   const detailed = items
@@ -49,7 +49,8 @@ export function getCartTotals(items: CartItem[], allProducts: Product[], pricing
 
   const count = detailed.reduce((total, item) => total + item.quantity, 0);
 
-  const shipping = subtotal === 0 ? 0 : shippingFee(subtotal, "standard", pricing);
+  // Shipping depends on the destination governorate, which is only known at checkout.
+  const shipping = 0;
 
   const bundle = cartDiscounts(
     detailed.map((i) => ({ unitPrice: i.price, quantity: i.quantity, pairDiscount: i.pairDiscount })),

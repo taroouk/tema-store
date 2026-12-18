@@ -121,8 +121,8 @@ describe.skipIf(!run)("checkout (test database)", { timeout: 60_000 }, () => {
     expect(r.ok).toBe(true);
     const o = await prisma.order.findFirstOrThrow({ where: { email: email("price") }, include: { items: true } });
     expect(Number(o.subtotal)).toBe(4000);
-    expect(Number(o.shippingFee)).toBe(0); // over the free-shipping threshold
-    expect(Number(o.total)).toBe(4000);
+    expect(Number(o.shippingFee)).toBe(75); // Cairo regional rate; no free-shipping threshold
+    expect(Number(o.total)).toBe(4075);
     expect(o.items[0].unitPrice.toString()).toBe("2000");
     expect(o.phone).toBe("01012345678");
   });

@@ -7,14 +7,13 @@ import { useAnnouncement, usePricing } from "@/components/catalog/catalog-provid
 
 export function AnnouncementBar() {
   const [current, setCurrent] = useState(0);
-  const { freeShippingThreshold } = usePricing();
   const announcement = useAnnouncement();
   const pricing = usePricing();
   const offer = bundleLines(pricing.bundle);
   const offerMessages = offer.en.map((en, i) => (offer.ar[i] ? `${en}  |  ${offer.ar[i]}` : en));
   const messages = [
     ...offerMessages,
-    `FREE SHIPPING ON ORDERS OVER ${freeShippingThreshold} EGP`,
+    "DELIVERY ACROSS EGYPT",
     announcement || "NEW ARRIVALS ARE LIVE",
     "EASY RETURNS WITHIN 14 DAYS",
   ];

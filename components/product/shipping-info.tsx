@@ -1,11 +1,8 @@
 "use client";
 
-import { usePricing } from "@/components/catalog/catalog-provider";
 import { InfoSection } from "@/components/product/info-section";
 
 export function ShippingInfo() {
-  const { freeShippingThreshold } = usePricing();
-
   return (
     <InfoSection title="Shipping & Delivery">
       <p>
@@ -13,8 +10,7 @@ export function ShippingInfo() {
         business days across Egypt.
       </p>
       <p>
-        Free standard shipping on all orders above EGP{" "}
-        {freeShippingThreshold.toLocaleString("en-US")}.
+        Shipping is priced by governorate and shown at checkout.
       </p>
     </InfoSection>
   );

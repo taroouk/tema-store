@@ -25,7 +25,8 @@ import {
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-events";
 import { getCartTotals } from "@/lib/cart-totals";
 import { couponDiscount, enabledPaymentMethods, getShippingMethods, shippingFee, type PaymentMethodId, type ShippingMethodId } from "@/lib/pricing";
-import { GOVERNORATES } from "@/lib/egypt";
+import { DELIVERY_DESTINATIONS } from "@/lib/egypt";
+import { DESTINATION_AR, DESTINATION_AREAS } from "@/lib/egypt-areas";
 import { PaymentInstructions } from "@/components/checkout/payment-instructions";
 import { placeOrder as placeOrderAction, validateCoupon } from "./actions";
 
@@ -71,6 +72,10 @@ export default function CheckoutPage() {
   const payments = usePayments();
   const availableMethods = enabledPaymentMethods(payments);
 
+  const [governorate, setGovernorate] = useState("");
+  const [area, setArea] = useState("");
+  const areas = DESTINATION_AREAS[governorate] ?? [];
+  const otherArea = area === "Other";
   const [shippingMethod, setShippingMethod] =
     useState<ShippingMethodId>("standard");
   const [selectedMethod, setPaymentMethod] = useState<PaymentMethodId>("cod");
@@ -127,7 +132,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const shippingCost = shippingFee(subtotal, shippingMethod, pricing);
+  const shippingCost = governorate ? shippingFee(subtotal, shippingMethod, pricing, governorate) : 0;
 
   const discount = bundle + (appliedCoupon ? couponDiscount(subtotal - bundle, appliedCoupon) : 0);
 
@@ -306,26 +311,55 @@ export default function CheckoutPage() {
                     name="governorate"
                     required
                     defaultValue=""
+                    onChange={(e) => { setGovernorate(e.target.value); setArea(""); }}
                     autoComplete="address-level1"
                     className="h-12 rounded-xl border border-neutral-300 bg-surface px-4 text-sm focus:border-foreground focus:outline-none"
                   >
                     <option value="" disabled>
                       Select your governorate
                     </option>
-                    {GOVERNORATES.map((g) => (
+                    {DELIVERY_DESTINATIONS.map((g) => (
                       <option key={g} value={g}>
-                        {g}
+                        {g} — {DESTINATION_AR[g]}
                       </option>
                     ))}
                   </select>
                 </div>
-                <Input
-                  label="City / Area"
-                  name="city"
-                  required
-                  autoComplete="address-level2"
-                  placeholder="e.g. Nasr City"
-                />
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="area"
+                    className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500"
+                  >
+                    City / Area
+                  </label>
+                  <select
+                    id="area"
+                    name={otherArea ? undefined : "city"}
+                    required
+                    value={area}
+                    disabled={!governorate}
+                    onChange={(e) => setArea(e.target.value)}
+                    className="h-12 rounded-xl border border-neutral-300 bg-surface px-4 text-sm focus:border-foreground focus:outline-none disabled:opacity-60"
+                  >
+                    <option value="" disabled>
+                      {governorate ? "Select your area" : "Choose a governorate first"}
+                    </option>
+                    {areas.map((a) => (
+                      <option key={a.en} value={a.en}>
+                        {a.en} — {a.ar}
+                      </option>
+                    ))}
+                  </select>
+                  {otherArea && (
+                    <input
+                      name="city"
+                      required
+                      maxLength={80}
+                      placeholder="Type your area / اكتب منطقتك"
+                      className="h-12 rounded-xl border border-neutral-300 bg-surface px-4 text-sm focus:border-foreground focus:outline-none"
+                    />
+                  )}
+                </div>
                 <Input
                   label="Postal Code (optional)"
                   name="postal"
@@ -369,10 +403,7 @@ export default function CheckoutPage() {
                     </div>
 
                     <span className="text-sm font-medium">
-                      {method.id === "standard" &&
-                      subtotal >= pricing.freeShippingThreshold
-                        ? "Free"
-                        : `EGP ${method.price}`}
+                      {governorate ? `EGP ${shippingCost}` : "Select governorate"}
                     </span>
                   </button>
                 ))}
@@ -584,7 +615,7 @@ export default function CheckoutPage() {
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Shipping</span>
                   <span>
-                    {shippingCost === 0 ? "Free" : `EGP ${shippingCost}`}
+                    {governorate ? `EGP ${shippingCost}` : "Choose governorate"}
                   </span>
                 </div>
 

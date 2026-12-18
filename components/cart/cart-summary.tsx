@@ -3,7 +3,7 @@
 import { priceForSize } from "@/lib/size-price";
 import Link from "next/link";
 
-import { bundleLines, cartDiscounts, shippingFee } from "@/lib/pricing";
+import { bundleLines, cartDiscounts } from "@/lib/pricing";
 import { useCartStore } from "@/stores/cart-store";
 import { usePricing, useCatalog } from "@/components/catalog/catalog-provider";
 
@@ -21,9 +21,7 @@ export function CartSummary() {
   const discount = cartDiscounts(priced, pricing.bundle).total;
   const offer = bundleLines(pricing.bundle);
 
-  const shipping = subtotal === 0 ? 0 : shippingFee(subtotal, "standard", pricing);
-
-  const total = subtotal - discount + shipping;
+  const total = subtotal - discount;
 
   return (
     <aside className="sticky top-28 h-fit rounded-3xl border border-neutral-200 p-8">
@@ -53,9 +51,7 @@ export function CartSummary() {
           </span>
 
           <span>
-            {shipping === 0
-              ? "Free"
-              : `EGP ${shipping}`}
+            Calculated at checkout
           </span>
         </div>
 

@@ -5,7 +5,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 
-import { GOVERNORATES, normalizeEgyptianPhone } from "@/lib/egypt";
+import { DELIVERY_DESTINATIONS, normalizeEgyptianPhone } from "@/lib/egypt";
 import { logFailure } from "@/lib/log-failure";
 import { colorSlug, compareAttempt, orderIdForAttempt } from "@/lib/orders/attempt";
 import { holdsStock } from "@/lib/orders/release";
@@ -69,7 +69,7 @@ const OrderInput = z.object({
   phone: z.string().trim().max(30).refine((v) => normalizeEgyptianPhone(v) !== null, "Enter a valid Egyptian phone number (e.g. 01012345678)"),
   firstName: text(60),
   lastName: text(60),
-  governorate: z.enum(GOVERNORATES, { message: "Choose your governorate" }),
+  governorate: z.enum(DELIVERY_DESTINATIONS, { message: "Choose your governorate" }),
   city: text(80),
   postal: z.string().trim().max(20).optional(),
   address: text(250),
@@ -267,7 +267,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
         discount = bundle + couponDiscount(subtotal - bundle, check.coupon);
         couponCode = check.coupon.code;
       }
-      const shipping = shippingFee(subtotal, data.shippingMethod, settings);
+      const shipping = shippingFee(subtotal, data.shippingMethod, settings, data.governorate);
       const customerName = `${data.firstName} ${data.lastName}`;
 
       const phone = normalizeEgyptianPhone(data.phone)!;
