@@ -19,7 +19,7 @@ export function CouponFields({
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="Code"><input name="code" required defaultValue={coupon?.code} className={`${inputCls} uppercase`} /></Field>
         <Field label="Type">
           <select name="type" defaultValue={coupon?.type ?? "PERCENT"} className={inputCls}>
@@ -30,7 +30,7 @@ export function CouponFields({
         <Field label="Value"><input name="value" type="number" step="0.01" min={0} required defaultValue={coupon?.value} className={inputCls} /></Field>
       </div>
       <Field label="Description (internal)"><input name="description" defaultValue={coupon?.description ?? ""} className={inputCls} /></Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Minimum order (EGP)"><input name="minSubtotal" type="number" min={0} defaultValue={coupon?.minSubtotal ?? ""} className={inputCls} /></Field>
         <Field label="Max total uses" hint="Empty = unlimited"><input name="maxUses" type="number" min={1} defaultValue={coupon?.maxUses ?? ""} className={inputCls} /></Field>
         <Field label="Starts"><input name="startsAt" type="datetime-local" defaultValue={local(coupon?.startsAt ?? null)} className={inputCls} /></Field>

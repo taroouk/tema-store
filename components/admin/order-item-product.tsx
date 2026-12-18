@@ -77,7 +77,7 @@ export function OrderItemProduct({ line, product }: { line: OrderedLine; product
             </button>
           </div>
 
-          <div className="grid gap-6 overflow-y-auto p-6 md:grid-cols-[minmax(0,20rem)_1fr]">
+          <div className="grid grid-cols-1 gap-6 overflow-y-auto p-6 md:grid-cols-[minmax(0,20rem)_1fr]">
             <div>
               <div className="aspect-[4/5] overflow-hidden rounded-xl bg-neutral-100">
                 {gallery[active] && /* eslint-disable-next-line @next/next/no-img-element */ <img src={gallery[active].url} alt={gallery[active].alt} className="h-full w-full object-cover" />}

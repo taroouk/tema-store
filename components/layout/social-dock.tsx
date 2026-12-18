@@ -26,7 +26,7 @@ export function SocialDock({ links, email }: { links: Partial<Record<SocialKey, 
   return (
     <nav
       aria-label="Contact and social links"
-      className={`fixed right-3 top-1/2 z-40 -translate-y-1/2 transition-all duration-500 sm:right-5 ${
+      className={`fixed right-3 top-1/2 z-40 hidden sm:block -translate-y-1/2 transition-all duration-500 sm:right-5 ${
         shown ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-6 opacity-0"
       }`}
     >

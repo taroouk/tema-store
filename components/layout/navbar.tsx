@@ -38,7 +38,7 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-surface/85 backdrop-blur-xl">
       <Container>
         <nav
-          className="grid h-14 grid-cols-[1fr_auto_1fr] items-center"
+          className="grid h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:grid-cols-[1fr_auto_1fr]"
           aria-label="Main Navigation"
         >
           {/* Left */}
@@ -68,13 +68,13 @@ export function Navbar() {
                 variant="black"
                 width={118}
                 height={34}
-                className="max-sm:!w-[92px]"
+                className="max-sm:!w-[92px] max-[360px]:!w-[78px]"
               />
             </Link>
           </div>
 
           {/* Right */}
-          <div className="flex items-center justify-end gap-3 sm:gap-4">
+          <div className="flex items-center justify-end gap-2.5 sm:gap-4">
             <button
               type="button"
               aria-label="Search"

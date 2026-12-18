@@ -177,7 +177,7 @@ export default async function DashboardPage({
         </Link>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {canOrders && (
           <>
             <Stat label="Sales" value={money(sales)} delta={pct(sales, prevSales)} hint="delivered or paid only" />
@@ -192,7 +192,7 @@ export default async function DashboardPage({
       <Visitors stats={visits} range={range} />
 
       {canOrders && (
-        <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
           <Card title={`Daily sales — last ${range} days`} className="xl:col-span-2">
             <SalesChart data={points} />
           </Card>
@@ -212,7 +212,7 @@ export default async function DashboardPage({
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         {canOrders && (
           <>
             <div>

@@ -18,7 +18,7 @@ export default async function CategoriesPage() {
   return (
     <>
       <PageHeader title="Categories" description="Top-level groups used to organize the catalog." />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Table>
             <thead>

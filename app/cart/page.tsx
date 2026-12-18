@@ -27,7 +27,7 @@ export default function CartPage() {
         {items.length === 0 ? (
           <EmptyCart />
         ) : (
-          <div className="grid gap-16 lg:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_360px]">
             <div className="space-y-8">
               <div className="flex justify-end">
                 <button

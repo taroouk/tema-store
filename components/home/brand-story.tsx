@@ -6,10 +6,10 @@ import { Section } from "@/components/common/section";
 
 export function BrandStory() {
   return (
-    <Section className="overflow-hidden py-16 md:py-20">
+    <Section className="overflow-clip py-16 md:py-20">
       <Container>
         <Watermark word="Story" className="-top-4 right-0" />
-        <div className="relative grid items-center gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16">
+        <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16">
           {/* Image */}
 
           <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5 lg:max-w-none">

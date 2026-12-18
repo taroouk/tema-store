@@ -202,7 +202,7 @@ export function TrackResult({ order }: { order: TrackedOrder }) {
           </ol>
         )}
 
-        <dl className="grid gap-4 rounded-2xl border border-neutral-200 p-5 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-4 rounded-2xl border border-neutral-200 p-5 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-neutral-500">Payment method</dt>
             <dd className="mt-1 font-medium">

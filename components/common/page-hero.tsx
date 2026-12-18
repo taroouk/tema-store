@@ -44,7 +44,7 @@ export function PageHero({
       initial={reduce ? false : { clipPath: "circle(0% at 12% 50%)" }}
       animate={{ clipPath: "circle(150% at 12% 50%)" }}
       transition={{ duration: 1, ease: [0.7, 0, 0.2, 1] }}
-      className={`relative overflow-hidden rounded-[2rem] ${className}`}
+      className={`relative overflow-clip rounded-[2rem] ${className}`}
       style={{ background: th.bg, color: th.ink }}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_90%_at_80%_40%,rgba(255,255,255,0.18),transparent_70%),linear-gradient(180deg,rgba(0,0,0,0.08),rgba(0,0,0,0.4))]" />

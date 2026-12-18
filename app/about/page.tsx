@@ -81,7 +81,7 @@ export default function AboutPage() {
 
       <Section className="py-16">
         <Container>
-          <div className="grid gap-16 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-16 lg:grid-cols-2">
             <div>
               <h2
                 className="text-3xl font-semibold md:text-4xl"
@@ -121,7 +121,7 @@ export default function AboutPage() {
             Our Values
           </h2>
 
-          <div className="grid gap-px overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-200 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-200 md:grid-cols-2 lg:grid-cols-4">
             {values.map((value) => (
               <div key={value.title} className="bg-surface p-8">
                 <h3 className="text-lg font-semibold">{value.title}</h3>

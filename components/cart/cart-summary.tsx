@@ -45,12 +45,12 @@ export function CartSummary() {
           </div>
         )}
 
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-4">
           <span className="text-neutral-500">
             Shipping
           </span>
 
-          <span>
+          <span className="text-right">
             Calculated at checkout
           </span>
         </div>

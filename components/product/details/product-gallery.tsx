@@ -35,7 +35,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[96px_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[96px_1fr]">
       {/* Thumbnails */}
 
       <div className="hidden flex-col gap-4 lg:flex">

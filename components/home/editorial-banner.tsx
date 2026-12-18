@@ -8,7 +8,7 @@ export function EditorialBanner() {
   return (
     <section className="py-16 md:py-20">
       <Container>
-        <div className="grid overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 overflow-hidden rounded-3xl bg-neutral-100 ring-1 ring-black/5 lg:grid-cols-2">
           {/* Content */}
           <div className="order-2 flex flex-col justify-center p-8 md:p-12 xl:p-16 lg:order-1">
             <div className="mb-6 flex items-center gap-4">

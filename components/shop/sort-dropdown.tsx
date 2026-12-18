@@ -12,7 +12,7 @@ export function SortDropdown() {
   const [, startTransition] = useTransition();
 
   return (
-    <label className="flex items-center gap-3 text-sm text-neutral-600">
+    <label className="flex min-w-0 items-center gap-3 text-sm text-neutral-600">
       <span className="hidden sm:inline">Sort by</span>
       <select
         aria-label="Sort products"
@@ -23,7 +23,7 @@ export function SortDropdown() {
           next.delete("page");
           startTransition(() => router.push(`${pathname}?${next}`, { scroll: false }));
         }}
-        className="h-11 rounded-full border border-neutral-300 bg-surface px-4 text-sm outline-none focus:border-foreground"
+        className="h-11 min-w-0 max-w-full rounded-full border border-neutral-300 bg-surface px-4 text-sm outline-none focus:border-foreground"
       >
         {SORTS.map((s) => (
           <option key={s.value} value={s.value}>

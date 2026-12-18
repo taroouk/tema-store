@@ -93,7 +93,7 @@ export default async function OrderPage({
           </>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card title="Items">
             <Table>
@@ -134,7 +134,7 @@ export default async function OrderPage({
           </Card>
           {isTransfer && (
             <Card title={`Payment · ${order.paymentMethod === "INSTAPAY" ? "InstaPay" : "Wallet"}`}>
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-neutral-500">Status</dt><dd className="font-medium">{order.paymentStatus.replaceAll("_", " ").toLowerCase()}</dd></div>
                 <div><dt className="text-neutral-500">Amount to match</dt><dd className="font-medium">{money(order.total, order.currency)}</dd></div>
                 <div><dt className="text-neutral-500">Sent from</dt><dd className="font-mono">{order.paymentSender ?? "—"}</dd></div>

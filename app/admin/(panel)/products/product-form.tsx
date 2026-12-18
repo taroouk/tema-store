@@ -159,7 +159,7 @@ export function ProductForm({
 
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-3">
+    <form action={action} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* Serialized structured fields (parsed by the server action) */}
       <input type="hidden" name="images" value={v.images.map((i) => (i.alt ? `${i.url} | ${i.alt}` : i.url)).join("\n")} />
       <input type="hidden" name="sizes" value={sortSizes(v.sizes).join(", ")} />

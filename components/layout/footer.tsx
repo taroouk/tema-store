@@ -38,15 +38,15 @@ export async function Footer() {
   ].filter(Boolean);
 
   return (
-    <footer className="relative overflow-hidden border-t border-neutral-200 bg-surface">
+    <footer className="relative overflow-clip border-t border-neutral-200 bg-surface">
       <Watermark
         word="Tema"
         className="-bottom-6 left-1/2 -translate-x-1/2 !text-[clamp(8rem,28vw,26rem)]"
       />
       <Container className="relative">
-        <div className="grid gap-16 py-20 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 py-14 sm:gap-x-10 md:py-20 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-16">
           {/* Brand */}
-          <div>
+          <div className="col-span-2 lg:col-span-1">
             <Logo variant="black" width={160} height={48} align="left" />
 
             <p className="mt-6 max-w-sm leading-7 text-neutral-600">
@@ -64,12 +64,12 @@ export async function Footer() {
               Shop
             </h2>
 
-            <ul className="space-y-4">
+            <ul className="space-y-1">
               {shopLinks.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-neutral-600 transition hover:text-foreground"
+                    className="inline-block py-2 text-neutral-600 transition hover:text-foreground"
                   >
                     {item.label}
                   </Link>
@@ -84,12 +84,12 @@ export async function Footer() {
               Support
             </h2>
 
-            <ul className="space-y-4">
+            <ul className="space-y-1">
               {supportLinks.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-neutral-600 transition hover:text-foreground"
+                    className="inline-block py-2 text-neutral-600 transition hover:text-foreground"
                   >
                     {item.label}
                   </Link>
@@ -104,12 +104,12 @@ export async function Footer() {
               Company
             </h2>
 
-            <ul className="space-y-4">
+            <ul className="space-y-1">
               {companyLinks.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-neutral-600 transition hover:text-foreground"
+                    className="inline-block py-2 text-neutral-600 transition hover:text-foreground"
                   >
                     {item.label}
                   </Link>

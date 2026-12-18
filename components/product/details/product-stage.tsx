@@ -59,7 +59,7 @@ export function ProductStage({
       initial={reduce ? false : { clipPath: "circle(0% at 25% 50%)" }}
       animate={{ clipPath: "circle(150% at 25% 50%)" }}
       transition={{ duration: 1.1, ease: [0.7, 0, 0.2, 1] }}
-      className="relative my-10 overflow-hidden rounded-[2rem]"
+      className="relative my-10 overflow-clip rounded-[2rem]"
       style={{ background: th.bg, color: th.ink }}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_70%_at_30%_50%,rgba(255,255,255,0.2),transparent_70%),linear-gradient(180deg,rgba(0,0,0,0.08),rgba(0,0,0,0.4))]" />
@@ -77,7 +77,7 @@ export function ProductStage({
         {word}
       </motion.div>
 
-      <div className="relative grid gap-10 p-5 md:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14">
+      <div className="relative grid grid-cols-1 gap-10 p-5 md:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14">
         <motion.div
           initial={reduce ? false : { x: -60, opacity: 0, filter: "blur(8px)" }}
           animate={{ x: 0, opacity: 1, filter: "blur(0px)" }}

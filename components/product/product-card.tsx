@@ -110,18 +110,18 @@ export function ProductCard({
 
           <div className="absolute left-3 top-3 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-2">
             {soldOut ? (
-              <span className="rounded-full bg-foreground px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-background">
+              <span className="rounded-full bg-foreground px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background">
                 Sold out
               </span>
             ) : (
               <>
                 {product.badge && (
-                  <span className="whitespace-nowrap rounded-full bg-surface px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-sm">
+                  <span className="whitespace-nowrap rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] shadow-sm">
                     {product.badge}
                   </span>
                 )}
                 {onSale && (
-                  <span className="rounded-full bg-[#dc2626] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white shadow-sm">
+                  <span className="rounded-full bg-[#dc2626] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white shadow-sm">
                     −{discount}%
                   </span>
                 )}

@@ -22,7 +22,7 @@ export function TrackForm() {
   }, [order]);
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[380px_1fr] lg:gap-12">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[380px_1fr] lg:gap-12">
       <form action={action} className="space-y-5 rounded-3xl border border-neutral-200 p-6 sm:p-8 lg:sticky lg:top-28">
         <Input label="Order number" name="number" required inputMode="numeric" placeholder="e.g. 1042" defaultValue={number} />
         <Input label="Phone number or email" name="contact" required autoComplete="tel" placeholder="01012345678" defaultValue={contact} />

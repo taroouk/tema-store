@@ -35,7 +35,7 @@ export default async function EditPageAdmin({ params }: { params: Promise<{ slug
           </form>
         }
       />
-      <form action={savePage.bind(null, slug)} className="grid gap-6 lg:grid-cols-3">
+      <form action={savePage.bind(null, slug)} className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card title="Text">
             <MarkdownEditor name="body" defaultValue={page.body} />

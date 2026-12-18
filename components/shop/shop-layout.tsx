@@ -13,7 +13,7 @@ export function ShopLayout({
 }: ShopLayoutProps) {
   return (
     <Container>
-      <div className="grid gap-12 py-14 lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 gap-12 py-14 lg:grid-cols-[260px_1fr]">
         {/* Sidebar */}
         <aside className="hidden lg:block">
           {sidebar}

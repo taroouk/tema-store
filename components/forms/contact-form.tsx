@@ -26,7 +26,7 @@ export function ContactForm() {
   return (
     <form action={action} className="space-y-5 rounded-3xl border border-neutral-200 p-8">
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label htmlFor="firstName" className={label}>First Name</label>
           <input id="firstName" name="firstName" required autoComplete="given-name" defaultValue={state?.values?.firstName} className={field} />

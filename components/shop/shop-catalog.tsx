@@ -49,11 +49,11 @@ export async function ShopCatalog({
     <>
       <ShopHeader title={title} description={description} />
       <ShopLayout sidebar={<div className="sticky top-28">{sidebar}</div>}>
-        <div className="mb-6 flex items-center justify-between gap-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <p className="text-sm text-neutral-500" aria-live="polite">
             {result.total} {result.total === 1 ? "product" : "products"}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 max-w-full items-center gap-3">
             <MobileFilters>{sidebar}</MobileFilters>
             <Suspense>
               <SortDropdown />

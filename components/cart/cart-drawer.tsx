@@ -141,7 +141,7 @@ export function CartDrawer() {
                         </Link>
                         <div className="flex flex-1 flex-col justify-between">
                           <div className="flex justify-between gap-3">
-                            <div>
+                            <div className="min-w-0">
                               <Link
                                 href={`/products/${product.slug}`}
                                 onClick={close}
@@ -153,7 +153,7 @@ export function CartDrawer() {
                                 Size {item.size}
                               </p>
                             </div>
-                            <p className="text-sm font-medium">
+                            <p className="shrink-0 whitespace-nowrap text-sm font-medium">
                               EGP{" "}
                               {(
                                 priceForSize(product, item.size) * item.quantity

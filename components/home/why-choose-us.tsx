@@ -40,7 +40,7 @@ const reasons = [
 
 export function WhyChooseUs() {
   return (
-    <Section className="overflow-hidden py-24">
+    <Section className="overflow-clip py-24">
       <Container>
         <Watermark word="Why" className="-top-6 left-1/2 -translate-x-1/2" />
         <div className="relative mb-12 text-center">

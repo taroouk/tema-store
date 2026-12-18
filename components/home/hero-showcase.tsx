@@ -348,7 +348,7 @@ function Slide({
               <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent" />
               {product.badge ? (
                 <span
-                  className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.2em] backdrop-blur"
+                  className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.2em] backdrop-blur"
                   style={{ color: "#111" }}
                 >
                   {product.badge}
@@ -497,7 +497,7 @@ export function HeroShowcase({ products }: { products: Product[] }) {
       ref={sectionRef}
       aria-roledescription="carousel"
       aria-label="Featured products"
-      className="relative h-[calc(100svh-88px)] min-h-[560px] w-full select-none overflow-hidden bg-neutral-900 md:max-h-[860px]"
+      className="relative h-[calc(100svh-88px)] min-h-[560px] w-full select-none overflow-clip bg-neutral-900 md:max-h-[860px]"
       onPointerMove={(e) => {
         const b = e.currentTarget.getBoundingClientRect();
         mxRaw.set(((e.clientX - b.left) / b.width - 0.5) * 2);
@@ -638,14 +638,14 @@ export function HeroShowcase({ products }: { products: Product[] }) {
           <b className="text-sm font-bold uppercase tracking-[0.14em]">
             Quick add
           </b>
-          <span className="text-[9px] uppercase tracking-[0.2em] opacity-70">
+          <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">
             Select size
           </span>
         </div>
 
         {p.colors.length > 1 && (
           <>
-            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.22em] opacity-70">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] opacity-70">
               Colour
             </p>
             <div className="mb-4 flex flex-wrap gap-2">
@@ -669,7 +669,7 @@ export function HeroShowcase({ products }: { products: Product[] }) {
           </>
         )}
 
-        <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.22em] opacity-70">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em] opacity-70">
           Size
         </p>
         <div className="mb-5 flex flex-wrap gap-1.5">
@@ -718,7 +718,7 @@ export function HeroShowcase({ products }: { products: Product[] }) {
           type="button"
           aria-label="Previous"
           onClick={() => go(cur - 1)}
-          className="grid h-9 w-9 place-items-center rounded-full border transition hover:scale-110"
+          className="hidden h-9 w-9 shrink-0 place-items-center sm:grid rounded-full border transition hover:scale-110"
           style={{ borderColor: th.line }}
         >
           <ArrowLeft size={15} />
@@ -760,13 +760,13 @@ export function HeroShowcase({ products }: { products: Product[] }) {
           type="button"
           aria-label="Next"
           onClick={() => go(cur + 1)}
-          className="grid h-9 w-9 place-items-center rounded-full border transition hover:scale-110"
+          className="hidden h-9 w-9 shrink-0 place-items-center sm:grid rounded-full border transition hover:scale-110"
           style={{ borderColor: th.line }}
         >
           <ArrowRight size={15} />
         </button>
 
-        <div className="ml-3 hidden w-28 flex-col gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] md:flex">
+        <div className="ml-3 hidden w-28 flex-col gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] md:flex">
           <div className="flex justify-between opacity-85">
             <span>
               {String(cur + 1).padStart(2, "0")} /{" "}

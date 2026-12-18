@@ -99,7 +99,7 @@ export default async function ReportsPage({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card><p className="text-sm text-neutral-500">Sales</p><p className="mt-1 text-2xl font-semibold tabular-nums">{money(sales)}</p></Card>
         <Card><p className="text-sm text-neutral-500">Orders</p><p className="mt-1 text-2xl font-semibold tabular-nums">{orders.length}</p></Card>
         <Card><p className="text-sm text-neutral-500">New customers</p><p className="mt-1 text-2xl font-semibold tabular-nums">{customers}</p></Card>
@@ -110,7 +110,7 @@ export default async function ReportsPage({
         {series.length ? <SalesChart data={series} /> : <p className="text-sm text-neutral-500">No sales in this period.</p>}
       </Card>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title="Sales by category">
           {byCategory.size ? (
             <BarList items={[...byCategory].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value, display: money(value) }))} />

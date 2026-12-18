@@ -46,9 +46,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           </form>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card><p className="text-sm text-neutral-500">Orders</p><p className="mt-1 text-2xl font-semibold">{customer.orders.length}</p></Card>
             <Card><p className="text-sm text-neutral-500">Total spent</p><p className="mt-1 text-2xl font-semibold">{money(spent)}</p></Card>
             <Card><p className="text-sm text-neutral-500">Avg. order</p><p className="mt-1 text-2xl font-semibold">{money(earned.length ? Math.round(spent / earned.length) : 0)}</p></Card>

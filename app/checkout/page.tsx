@@ -239,7 +239,7 @@ export default function CheckoutPage() {
 
         <form
           onSubmit={submitOrder}
-          className="grid gap-16 lg:grid-cols-[1fr_400px]"
+          className="grid grid-cols-1 gap-16 lg:grid-cols-[1fr_400px]"
         >
           <input
             type="text"
@@ -259,7 +259,7 @@ export default function CheckoutPage() {
                 Contact Information
               </h2>
 
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Input
                   label="Email (optional)"
                   name="email"
@@ -284,7 +284,7 @@ export default function CheckoutPage() {
             <div>
               <h2 className="mb-6 text-xl font-semibold">Shipping Address</h2>
 
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Input
                   label="First Name"
                   name="firstName"
@@ -454,7 +454,7 @@ export default function CheckoutPage() {
                     config={payments}
                     total={total}
                   />
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <Input
                       label="Sent from (phone or InstaPay address)"
                       name="paymentSender"
@@ -537,7 +537,7 @@ export default function CheckoutPage() {
                           </button>
                         </div>
 
-                        <span className="text-sm font-medium">
+                        <span className="whitespace-nowrap text-sm font-medium">
                           EGP {item.price * item.quantity}
                         </span>
                       </div>

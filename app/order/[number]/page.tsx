@@ -80,7 +80,7 @@ export default async function OrderPage({
 
         <OrderNumberCard number={order.number} />
 
-        <div className="mt-8 grid gap-3 rounded-2xl bg-neutral-100 p-5 text-sm sm:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-3 rounded-2xl bg-neutral-100 p-5 text-sm sm:grid-cols-2">
           <p><span className="text-neutral-500">Status · </span><strong>{STATUS_TEXT[order.status] ?? order.status}</strong></p>
           <p><span className="text-neutral-500">Payment · </span><strong>{order.paymentMethod === "COD" && order.paymentStatus === "UNPAID" ? "Cash on delivery" : (PAYMENT_TEXT[order.paymentStatus] ?? order.paymentStatus)}</strong></p>
         </div>

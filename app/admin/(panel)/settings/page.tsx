@@ -16,7 +16,7 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" description="Store details and shipping rules. Changes apply to checkout immediately." />
       <form action={saveSettings} className="max-w-3xl space-y-6">
         <Card title="Store">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Store name"><input name="storeName" required defaultValue={s.storeName} className={inputCls} /></Field>
             <Field label="Support phone"><input name="supportPhone" defaultValue={s.supportPhone} className={inputCls} /></Field>
             <Field label="Support email"><input name="supportEmail" type="email" defaultValue={s.supportEmail} className={inputCls} /></Field>
@@ -26,7 +26,7 @@ export default async function SettingsPage() {
           </div>
         </Card>
         <Card title="Business details">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Commercial register no."><input name="commercialRegister" defaultValue={s.commercialRegister} className={inputCls} /></Field>
             <Field label="Tax card no."><input name="taxCardNumber" defaultValue={s.taxCardNumber} className={inputCls} /></Field>
           </div>
@@ -37,7 +37,7 @@ export default async function SettingsPage() {
           </div>
         </Card>
         <Card title="Social links">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Instagram"><input name="instagramUrl" placeholder="https://instagram.com/…" defaultValue={s.links.instagram} className={inputCls} /></Field>
             <Field label="Facebook"><input name="facebookUrl" placeholder="https://facebook.com/…" defaultValue={s.links.facebook} className={inputCls} /></Field>
             <Field label="TikTok"><input name="tiktokUrl" placeholder="https://tiktok.com/@…" defaultValue={s.links.tiktok} className={inputCls} /></Field>
@@ -52,7 +52,7 @@ export default async function SettingsPage() {
           </Field>
         </Card>
         <Card title="Search engines">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Google Search Console code" hint="From the “HTML tag” method: only the content=… value">
               <input name="googleVerification" defaultValue={s.googleVerification} className={inputCls} />
             </Field>
@@ -62,7 +62,7 @@ export default async function SettingsPage() {
           </div>
         </Card>
         <Card title="Shipping (EGP)">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Fallback delivery fee" hint="Delivery is priced per governorate (lib/egypt.ts); this is only used for an unrecognised one"><input name="standardShippingFee" type="number" min={0} step="1" required defaultValue={s.standardShippingFee} className={inputCls} /></Field>
             {/* Free shipping was removed; keep the stored value untouched. */}
             <input type="hidden" name="freeShippingThreshold" value={s.freeShippingThreshold} />
@@ -73,7 +73,7 @@ export default async function SettingsPage() {
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" name="bundleEnabled" defaultChecked={s.bundle?.enabled ?? true} /> Offer is active / تفعيل العرض
             </label>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Discount for 2 pieces (%) / خصم قطعتين"><input name="bundle2Percent" type="number" min={0} max={90} step="1" required defaultValue={s.bundle?.percent2 ?? 5} className={inputCls} /></Field>
               <Field label="Discount for 3+ pieces (%) / خصم 3 قطع"><input name="bundle3Percent" type="number" min={0} max={90} step="1" required defaultValue={s.bundle?.percent3 ?? 10} className={inputCls} /></Field>
             </div>
@@ -95,7 +95,7 @@ export default async function SettingsPage() {
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" name="instapayEnabled" defaultChecked={s.payments.instapay.enabled} /> InstaPay (bank transfer)
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="InstaPay address (IPA)" hint="e.g. yourname@instapay"><input name="instapayHandle" defaultValue={s.payments.instapay.handle} className={inputCls} /></Field>
                 <Field label="Account name shown to customers"><input name="instapayAccountName" defaultValue={s.payments.instapay.accountName} className={inputCls} /></Field>
               </div>
@@ -105,7 +105,7 @@ export default async function SettingsPage() {
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" name="walletEnabled" defaultChecked={s.payments.wallet.enabled} /> Mobile wallet
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Provider" hint="e.g. Vodafone Cash, Orange Cash, Etisalat Cash"><input name="walletProvider" defaultValue={s.payments.wallet.provider} className={inputCls} /></Field>
                 <Field label="Wallet number"><input name="walletNumber" inputMode="tel" defaultValue={s.payments.wallet.number} className={inputCls} /></Field>
               </div>

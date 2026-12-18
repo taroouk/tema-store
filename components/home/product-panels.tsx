@@ -54,7 +54,7 @@ function Panel({ product, index }: { product: Product; index: number }) {
   return (
     <section
       ref={ref}
-      className="sticky top-16 overflow-hidden rounded-[2rem] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.35)]"
+      className="sticky top-16 overflow-clip rounded-[2rem] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.35)]"
       style={{ background: th.bg, color: th.ink }}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_70%_at_50%_52%,rgba(255,255,255,0.2),transparent_70%),linear-gradient(180deg,rgba(0,0,0,0.1),rgba(0,0,0,0.4))]" />
@@ -73,7 +73,7 @@ function Panel({ product, index }: { product: Product; index: number }) {
       </motion.div>
 
       <div
-        className={`relative grid min-h-[78vh] items-center gap-8 p-8 md:grid-cols-2 md:p-14 ${flip ? "md:[&>*:first-child]:order-2" : ""}`}
+        className={`relative grid grid-cols-1 min-h-[78vh] items-center gap-8 p-8 md:grid-cols-2 md:p-14 ${flip ? "md:[&>*:first-child]:order-2" : ""}`}
       >
         <div>
           <span className="text-xs font-semibold uppercase tracking-[0.3em] opacity-75">

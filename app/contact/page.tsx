@@ -41,7 +41,7 @@ export default async function ContactPage() {
           here to help.
         </PageHero>
 
-        <div className="mt-16 grid gap-16 lg:grid-cols-2">
+        <div className="mt-16 grid grid-cols-1 gap-16 lg:grid-cols-2">
           {/* Details */}
 
           <div className="space-y-10">

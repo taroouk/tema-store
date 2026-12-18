@@ -7,7 +7,7 @@ export function Newsletter() {
   return (
     <Section className="py-24">
       <Container>
-        <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[32px] border border-neutral-200 bg-surface px-8 py-20 text-center shadow-sm md:px-16">
+        <div className="relative mx-auto max-w-4xl overflow-clip rounded-[32px] border border-neutral-200 bg-surface px-8 py-20 text-center shadow-sm md:px-16">
           <Watermark
             word="Drop"
             className="-bottom-4 left-1/2 -translate-x-1/2"
