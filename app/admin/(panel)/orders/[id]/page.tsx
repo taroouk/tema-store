@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton, SubmitButton } from "@/components/admin/form-controls";
 import { z } from "zod";
@@ -84,9 +85,18 @@ export default async function OrderPage({
               <tbody>
                 {order.items.map((i) => (
                   <tr key={i.id}>
-                    <td className={td}>{i.name}</td>
                     <td className={td}>
-                      {i.size}
+                      {i.productId ? (
+                        <Link href={`/admin/products/${i.productId}`} className="flex items-center gap-3 underline-offset-4 hover:underline">
+                          {i.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={i.image} alt="" className="h-10 w-10 rounded object-cover" />}
+                          <span>{i.name}</span>
+                        </Link>
+                      ) : (
+                        <span title="This product was deleted">{i.name}</span>
+                      )}
+                    </td>
+                    <td className={td}>
+                      {i.size}{i.color ? ` · ${i.color}` : ""}
                     </td>
                     <td className={td}>{money(i.unitPrice, order.currency)}</td>
                     <td className={td}>{i.quantity}</td>
