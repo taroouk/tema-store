@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton, SubmitButton } from "@/components/admin/form-controls";
 import { z } from "zod";
@@ -20,6 +19,7 @@ import { whatsappLink } from "@/lib/egypt";
 import { requireAdmin } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma/client";
 
+import { OrderItemProduct, type ProductPreview } from "@/components/admin/order-item-product";
 import { PrintButton } from "@/components/admin/print-button";
 
 import { loadPaymentProof } from "@/lib/orders/payment-proof";
@@ -41,6 +41,30 @@ export default async function OrderPage({
     prisma.auditLog.findMany({ where: { entity: "Order", entityId: id }, orderBy: { createdAt: "desc" }, take: 20 }),
   ]);
   if (!order) notFound();
+
+  const productIds = [...new Set(order.items.map((i) => i.productId).filter((x): x is string => !!x))];
+  const products = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    include: {
+      category: { select: { name: true } },
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: { orderBy: { position: "asc" } },
+    },
+  });
+  const previews = new Map<string, ProductPreview>(
+    products.map((p) => [
+      p.id,
+      {
+        id: p.id, name: p.name, slug: p.slug, description: p.description,
+        material: p.material, careInstructions: p.careInstructions,
+        category: p.category.name, status: p.status, archived: !!p.deletedAt,
+        price: Number(p.price), compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
+        currency: p.currency,
+        images: p.images.map((i) => ({ url: i.url, alt: i.alt })),
+        variants: p.variants.map((v) => ({ colorName: v.colorName, colorHex: v.colorHex, size: v.size, stock: Math.max(0, v.stock - v.reserved), closed: v.closed })),
+      },
+    ]),
+  );
 
   const addr = (order.shippingAddress ?? {}) as Record<string, string>;
   const ORDER = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
@@ -86,14 +110,10 @@ export default async function OrderPage({
                 {order.items.map((i) => (
                   <tr key={i.id}>
                     <td className={td}>
-                      {i.productId ? (
-                        <Link href={`/admin/products/${i.productId}`} className="flex items-center gap-3 underline-offset-4 hover:underline">
-                          {i.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={i.image} alt="" className="h-10 w-10 rounded object-cover" />}
-                          <span>{i.name}</span>
-                        </Link>
-                      ) : (
-                        <span title="This product was deleted">{i.name}</span>
-                      )}
+                      <OrderItemProduct
+                        line={{ name: i.name, image: i.image, sku: i.sku, color: i.color, size: i.size, quantity: i.quantity, unitPrice: Number(i.unitPrice), currency: order.currency }}
+                        product={(i.productId && previews.get(i.productId)) || null}
+                      />
                     </td>
                     <td className={td}>
                       {i.size}{i.color ? ` · ${i.color}` : ""}
