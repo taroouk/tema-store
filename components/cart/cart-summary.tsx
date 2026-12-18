@@ -3,7 +3,7 @@
 import { priceForSize } from "@/lib/size-price";
 import Link from "next/link";
 
-import { bundleDiscount, bundleLines, shippingFee } from "@/lib/pricing";
+import { bundleLines, cartDiscounts, shippingFee } from "@/lib/pricing";
 import { useCartStore } from "@/stores/cart-store";
 import { usePricing, useCatalog } from "@/components/catalog/catalog-provider";
 
@@ -12,18 +12,13 @@ export function CartSummary() {
   const products = useCatalog();
   const pricing = usePricing();
 
-  const subtotal = items.reduce((total, item) => {
-    const product = products.find(
-      (product) => product.id === item.productId
-    );
-
-    if (!product) return total;
-
-    return total + priceForSize(product, item.size) * item.quantity;
-  }, 0);
-
-  const count = items.reduce((n, i) => (products.some((p) => p.id === i.productId) ? n + i.quantity : n), 0);
-  const discount = bundleDiscount(subtotal, count, pricing.bundle);
+  const priced = items.flatMap((item) => {
+    const product = products.find((p) => p.id === item.productId);
+    if (!product) return [];
+    return [{ unitPrice: priceForSize(product, item.size), quantity: item.quantity, pairDiscount: product.pairDiscount ?? null }];
+  });
+  const subtotal = priced.reduce((t, l) => t + l.unitPrice * l.quantity, 0);
+  const discount = cartDiscounts(priced, pricing.bundle).total;
   const offer = bundleLines(pricing.bundle);
 
   const shipping = subtotal === 0 ? 0 : shippingFee(subtotal, "standard", pricing);

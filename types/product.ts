@@ -38,6 +38,12 @@ export interface Product {
   /** Price for 3XL–5XL when it differs from `price`. */
   priceLarge?: number;
 
+  /** Price for 2XL–3XL (4XL and up then use `priceLarge`). */
+  priceMid?: number;
+
+  /** EGP off for every 2 pieces of offer products in the cart (set = this is an offer product). */
+  pairDiscount?: number;
+
   /** Kids: price for ages 7–9 (2–6 uses `price`). */
   priceKids7?: number;
 

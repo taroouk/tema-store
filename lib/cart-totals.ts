@@ -6,16 +6,19 @@ export interface CartTotals {
   items: (CartItem & {
     name: string;
     price: number;
+    pairDiscount: number | null;
     image: string;
     colorName: string;
   })[];
   subtotal: number;
+  /** Pair offer + quantity-% discounts (before any coupon). */
+  bundle: number;
   shipping: number;
   total: number;
   count: number;
 }
 
-import { shippingFee, type PricingSettings } from "@/lib/pricing";
+import { cartDiscounts, shippingFee, type PricingSettings } from "@/lib/pricing";
 
 export function getCartTotals(items: CartItem[], allProducts: Product[], pricing: PricingSettings): CartTotals {
   const detailed = items
@@ -32,6 +35,7 @@ export function getCartTotals(items: CartItem[], allProducts: Product[], pricing
         ...item,
         name: product.name,
         price: priceForSize(product, item.size),
+        pairDiscount: product.pairDiscount ?? null,
         image: product.images[0]?.src ?? "",
         colorName,
       };
@@ -47,9 +51,15 @@ export function getCartTotals(items: CartItem[], allProducts: Product[], pricing
 
   const shipping = subtotal === 0 ? 0 : shippingFee(subtotal, "standard", pricing);
 
+  const bundle = cartDiscounts(
+    detailed.map((i) => ({ unitPrice: i.price, quantity: i.quantity, pairDiscount: i.pairDiscount })),
+    pricing.bundle
+  ).total;
+
   return {
     items: detailed,
     subtotal,
+    bundle,
     shipping,
     total: subtotal + shipping,
     count,

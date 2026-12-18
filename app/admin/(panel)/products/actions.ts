@@ -388,6 +388,8 @@ export async function duplicateProduct(id: string) {
       metaDescription: src.metaDescription,
       price: src.price,
       priceLarge: src.priceLarge,
+      priceMid: src.priceMid,
+      pairDiscount: src.pairDiscount,
       priceKids7: src.priceKids7,
       priceKids10: src.priceKids10,
       compareAtPrice: src.compareAtPrice,

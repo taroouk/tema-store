@@ -16,7 +16,7 @@ import { useCatalog, usePayments, usePricing } from "@/components/catalog/catalo
 import { checkoutAttemptKey, clearCheckoutAttempt } from "@/lib/checkout-attempt";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-events";
 import { getCartTotals } from "@/lib/cart-totals";
-import { bundleDiscount, couponDiscount, enabledPaymentMethods, getShippingMethods, shippingFee, type PaymentMethodId, type ShippingMethodId } from "@/lib/pricing";
+import { couponDiscount, enabledPaymentMethods, getShippingMethods, shippingFee, type PaymentMethodId, type ShippingMethodId } from "@/lib/pricing";
 import { GOVERNORATES } from "@/lib/egypt";
 import { PaymentInstructions } from "@/components/checkout/payment-instructions";
 import { placeOrder as placeOrderAction, validateCoupon } from "./actions";
@@ -64,7 +64,7 @@ export default function CheckoutPage() {
     value: number;
   } | null>(null);
 
-  const { items: detailed, subtotal, count } = getCartTotals(items, catalog, pricing);
+  const { items: detailed, subtotal, count, bundle } = getCartTotals(items, catalog, pricing);
 
   // InitiateCheckout once per checkout attempt. An attempt lasts until the order is placed or
   // 30 min pass; quantity/item changes, refreshes and re-renders inside it never re-fire.
@@ -105,7 +105,6 @@ export default function CheckoutPage() {
 
   const shippingCost = shippingFee(subtotal, shippingMethod, pricing);
 
-  const bundle = bundleDiscount(subtotal, count, pricing.bundle);
   const discount = bundle + (appliedCoupon ? couponDiscount(subtotal - bundle, appliedCoupon) : 0);
 
   const total = subtotal - discount + shippingCost;

@@ -48,3 +48,29 @@ describe("enabledPaymentMethods", () => {
     expect(enabledPaymentMethods(ready)).toEqual(["instapay", "wallet"]);
   });
 });
+
+describe("pair offer (plain hoodies)", () => {
+  const hoodie = (unitPrice: number, quantity: number) => ({ unitPrice, quantity, pairDiscount: 50 });
+  const tee = (unitPrice: number, quantity: number) => ({ unitPrice, quantity, pairDiscount: null });
+  const pct = { enabled: true, percent2: 5, percent3: 10, textEn: "", textAr: "" };
+
+  it("takes 50 off every 2 pieces; the odd piece stays full price", async () => {
+    const { cartDiscounts } = await import("@/lib/pricing");
+    expect(cartDiscounts([hoodie(500, 1)], pct).total).toBe(0);
+    expect(cartDiscounts([hoodie(500, 2)], pct).total).toBe(50); // 950
+    expect(cartDiscounts([hoodie(500, 3)], pct).total).toBe(50); // 950 + 500
+    expect(cartDiscounts([hoodie(500, 4)], pct).total).toBe(100);
+  });
+
+  it("pairs across different hoodies and sizes", async () => {
+    const { cartDiscounts } = await import("@/lib/pricing");
+    expect(cartDiscounts([hoodie(500, 1), hoodie(600, 1)], pct).pair).toBe(50);
+  });
+
+  it("keeps the % bundle for other products only", async () => {
+    const { cartDiscounts } = await import("@/lib/pricing");
+    const d = cartDiscounts([hoodie(500, 2), tee(100, 2)], pct);
+    expect(d.pair).toBe(50);
+    expect(d.percent).toBe(10); // 5% of 200
+  });
+});

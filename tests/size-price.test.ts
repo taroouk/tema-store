@@ -39,3 +39,13 @@ describe("size price tiers", () => {
     expect(sortSizes(["10-14Y", "2-6Y", "7-9Y"])).toEqual(["2-6Y", "7-9Y", "10-14Y"]);
   });
 });
+
+describe("priceForSize with a 2XL–3XL tier", () => {
+  const hoodie = { price: 500, priceMid: 550, priceLarge: 600 };
+  it("maps S–XL, 2XL–3XL and 4XL+ to the three prices", async () => {
+    const { priceForSize } = await import("@/lib/size-price");
+    expect(["S", "M", "L", "XL"].map((s) => priceForSize(hoodie, s))).toEqual([500, 500, 500, 500]);
+    expect(["2XL", "XXL", "3XL"].map((s) => priceForSize(hoodie, s))).toEqual([550, 550, 550]);
+    expect(["4XL", "5XL", "6XL"].map((s) => priceForSize(hoodie, s))).toEqual([600, 600, 600]);
+  });
+});

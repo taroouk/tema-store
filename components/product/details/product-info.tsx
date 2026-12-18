@@ -94,12 +94,20 @@ export function ProductInfo({
           EGP {priceForSize(product, selectedSize)}
         </span>
 
-        {product.compareAtPrice && priceForSize(product, selectedSize) === product.price && (
+        {product.compareAtPrice && priceForSize(product, selectedSize) < product.compareAtPrice && (
           <span className="text-xl text-neutral-500 line-through">
             EGP {product.compareAtPrice}
           </span>
         )}
       </div>
+
+      {product.pairDiscount ? (
+        <div dir="rtl" className="mt-4 rounded-2xl bg-pink-50 px-4 py-3 text-sm font-medium text-pink-700">
+          عرض: قطعتين بسعر {priceForSize(product, selectedSize) * 2 - product.pairDiscount} جنيه
+          <span className="mx-2 text-neutral-500 line-through">{priceForSize(product, selectedSize) * 2}</span>
+          — كل ما تزيد الكمية توفر أكتر
+        </div>
+      ) : null}
 
       {/* Description */}
 

@@ -15,7 +15,7 @@ import { priceForSize } from "@/lib/size-price";
 import { signToken } from "@/lib/tokens";
 
 import { CATALOG_TAG } from "@/lib/catalog";
-import { bundleDiscount, couponDiscount, enabledPaymentMethods, shippingFee } from "@/lib/pricing";
+import { cartDiscounts, couponDiscount, enabledPaymentMethods, shippingFee } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { prisma } from "@/lib/prisma/client";
 import { rateLimit } from "@/lib/rate-limit";
@@ -212,6 +212,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
 
       const orderItems: Prisma.OrderItemCreateWithoutOrderInput[] = [];
       let subtotal = 0;
+      const offerLines: { unitPrice: number; quantity: number; pairDiscount: number | null }[] = [];
 
       // Lock stock rows in the same order as order changes do, so two requests can't deadlock.
       for (const line of [...lines.values()].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
@@ -233,12 +234,14 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
           {
             price: Number(product.price),
             priceLarge: product.priceLarge ? Number(product.priceLarge) : null,
+            priceMid: product.priceMid ? Number(product.priceMid) : null,
             priceKids7: product.priceKids7 ? Number(product.priceKids7) : null,
             priceKids10: product.priceKids10 ? Number(product.priceKids10) : null,
           },
           variant.size
         );
         subtotal += price * line.qty;
+        offerLines.push({ unitPrice: price, quantity: line.qty, pairDiscount: product.pairDiscount ? Number(product.pairDiscount) : null });
         orderItems.push({
           product: { connect: { id: product.id } },
           variant: { connect: { id: variant.id } },
@@ -252,8 +255,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
         });
       }
 
-      const pieces = [...lines.values()].reduce((n, l) => n + l.qty, 0);
-      const bundle = bundleDiscount(subtotal, pieces, settings.bundle);
+      const bundle = cartDiscounts(offerLines, settings.bundle).total;
       let discount = bundle;
       let couponCode: string | null = null;
       if (data.coupon) {

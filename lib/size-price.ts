@@ -12,9 +12,17 @@ export function kidsAgeStart(size: string): number | null {
 
 export const KIDS_SIZES = Array.from({ length: 13 }, (_, i) => `${i + 2}Y`); // 2Y … 14Y
 
+/** 2XL / XXL / 3XL: the middle tier of products that have a `priceMid`. */
+export function isMidSize(size: string): boolean {
+  const s = size.trim().toUpperCase().replace(/\s+/g, "");
+  return s === "2XL" || s === "XXL" || s === "3XL";
+}
+
 type Priced = {
   price: number;
   priceLarge?: number | null;
+  /** 2XL–3XL price (null = not used). */
+  priceMid?: number | null;
   /** Kids 7–9Y price (null = same as `price`). */
   priceKids7?: number | null;
   /** Kids 10–14Y price (null = same as `price`). */
@@ -28,6 +36,7 @@ export function priceForSize(p: Priced, size: string): number {
     if (age >= 7 && age < 10 && p.priceKids7 != null) return p.priceKids7;
     return p.price;
   }
+  if (p.priceMid != null && isMidSize(size)) return p.priceMid;
   return p.priceLarge != null && isLargeSize(size) ? p.priceLarge : p.price;
 }
 

@@ -46,6 +46,37 @@ export function bundleLines(offer: BundleOffer | undefined): { en: string[]; ar:
   };
 }
 
+/** One cart line as the offers see it. `pairDiscount` > 0 marks a piece of an offer product. */
+export interface OfferLine {
+  unitPrice: number;
+  quantity: number;
+  pairDiscount?: number | null;
+}
+
+/**
+ * Cart discounts. Offer products (plain hoodies): every 2 pieces take `pairDiscount` off, the odd
+ * piece stays at full price. The "buy 2 / buy 3+" percentage applies to the other products only.
+ */
+export function cartDiscounts(lines: OfferLine[], offer: BundleOffer | undefined) {
+  let offerPieces = 0;
+  let pairValue = Infinity;
+  let otherPieces = 0;
+  let otherSubtotal = 0;
+  for (const l of lines) {
+    if (l.pairDiscount && l.pairDiscount > 0) {
+      offerPieces += l.quantity;
+      pairValue = Math.min(pairValue, l.pairDiscount);
+    } else {
+      otherPieces += l.quantity;
+      otherSubtotal += l.unitPrice * l.quantity;
+    }
+  }
+  const pairs = Math.floor(offerPieces / 2);
+  const pair = pairs > 0 ? pairs * pairValue : 0;
+  const percent = bundleDiscount(otherSubtotal, otherPieces, offer);
+  return { pair, percent, total: pair + percent };
+}
+
 export const DEFAULT_PRICING: PricingSettings = {
   standardShippingFee: 80,
   freeShippingThreshold: 1500,
