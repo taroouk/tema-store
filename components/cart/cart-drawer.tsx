@@ -1,5 +1,6 @@
 "use client";
 
+import { cartDiscounts } from "@/lib/pricing";
 import { priceForSize } from "@/lib/size-price";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
@@ -21,7 +22,8 @@ export function CartDrawer() {
   const decrease = useCartStore((s) => s.decrease);
   const remove = useCartStore((s) => s.removeItem);
   const products = useCatalog();
-  const { freeShippingThreshold } = usePricing();
+  const pricing = usePricing();
+  const { freeShippingThreshold } = pricing;
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +47,15 @@ export function CartDrawer() {
     (n, l) => n + priceForSize(l.product, l.item.size) * l.item.quantity,
     0,
   );
+  const discount = cartDiscounts(
+    lines.map((l) => ({
+      unitPrice: priceForSize(l.product, l.item.size),
+      quantity: l.item.quantity,
+      pairDiscount: l.product.pairDiscount ?? null,
+    })),
+    pricing.bundle,
+  ).total;
+  const offerPieces = lines.reduce((n, l) => (l.product.pairDiscount ? n + l.item.quantity : n), 0);
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
   const remaining = Math.max(0, freeShippingThreshold - subtotal);
   const progress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
@@ -221,12 +232,27 @@ export function CartDrawer() {
                 </ul>
 
                 <footer className="space-y-3 border-t border-neutral-200 px-6 py-5">
-                  <div className="flex justify-between text-base font-semibold">
+                  <div className="flex justify-between text-sm text-neutral-500">
                     <span>Subtotal</span>
                     <span>EGP {subtotal.toLocaleString("en-US")}</span>
                   </div>
+                  {discount > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Offer discount / خصم العرض</span>
+                      <span>- EGP {discount.toLocaleString("en-US")}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-base font-semibold">
+                    <span>Total (before shipping)</span>
+                    <span>EGP {(subtotal - discount).toLocaleString("en-US")}</span>
+                  </div>
+                  {offerPieces % 2 === 1 && (
+                    <p dir="rtl" className="text-xs font-medium text-pink-600">
+                      أضف قطعة تانية من الهودي السادة واستفيد بعرض القطعتين.
+                    </p>
+                  )}
                   <p className="text-xs text-neutral-500">
-                    Shipping and discounts are calculated at checkout.
+                    Shipping is added at checkout.
                   </p>
                   <Link
                     href="/checkout"
