@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHero } from "@/components/common/page-hero";
 
 import { Container } from "@/components/common/container";
 import { ProductGrid } from "@/components/product/product-grid";
@@ -9,7 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ");
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ");
 
 export default async function SearchPage({
   searchParams,
@@ -29,20 +34,26 @@ export default async function SearchPage({
   return (
     <Container>
       <section className="py-16">
-        <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">Search</span>
-        <h1 className="text-4xl md:text-5xl" style={{ fontFamily: "var(--font-heading)" }}>
-          {q ? <>Results for “{q}”</> : "Search the store"}
-        </h1>
-        <p className="mt-3 text-neutral-500" aria-live="polite">
-          {q ? `${results.length} ${results.length === 1 ? "product" : "products"} found` : "Use the search icon in the header to look for products or categories."}
-        </p>
+        <PageHero
+          eyebrow="Search"
+          title={q ? `Results for “${q}”` : "Search the store"}
+          word="Search"
+          color="#5d6b3a"
+        >
+          <p aria-live="polite">
+            {q
+              ? `${results.length} ${results.length === 1 ? "product" : "products"} found`
+              : "Use the search icon in the header to look for products or categories."}
+          </p>
+        </PageHero>
 
         <div className="mt-12">
           {results.length > 0 ? (
             <ProductGrid products={results} headingLevel="h2" />
           ) : q ? (
             <p className="rounded-3xl border border-dashed border-neutral-300 px-8 py-20 text-center text-neutral-500">
-              Nothing matched “{q}”. Try a different word, or browse Men, Women and Accessories from the menu.
+              Nothing matched “{q}”. Try a different word, or browse Men, Women
+              and Accessories from the menu.
             </p>
           ) : null}
         </div>

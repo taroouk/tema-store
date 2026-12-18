@@ -3,17 +3,19 @@ import { ArrowRight } from "lucide-react";
 
 import { Container } from "@/components/common/container";
 import { Section } from "@/components/common/section";
-import { ProductGrid } from "@/components/product/product-grid";
+import { Watermark } from "@/components/common/watermark";
+import { ProductPanels } from "@/components/home/product-panels";
 import { getProductsByBadge } from "@/lib/catalog";
 
 export async function BestSellers() {
   const bestSellers = await getProductsByBadge("BEST SELLER", 8);
 
   return (
-    <Section className="py-24">
+    <Section className="overflow-x-clip py-24">
       <Container>
+        <Watermark word="Best" className="top-10 right-4" />
         {/* Header */}
-        <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="relative mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
               Customer Favorites
@@ -42,7 +44,11 @@ export async function BestSellers() {
           </Link>
         </div>
 
-        <ProductGrid products={bestSellers} />
+        <ProductPanels
+          products={bestSellers
+            .slice(0, 4)
+            .map((p) => ({ ...p, images: p.images.slice(0, 1) }))}
+        />
       </Container>
     </Section>
   );

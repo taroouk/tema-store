@@ -6,6 +6,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { Watermark } from "@/components/common/watermark";
 import { Container } from "@/components/common/container";
 import { Section } from "@/components/common/section";
 
@@ -39,9 +40,10 @@ const reasons = [
 
 export function WhyChooseUs() {
   return (
-    <Section className="py-24">
+    <Section className="overflow-hidden py-24">
       <Container>
-        <div className="mb-12 text-center">
+        <Watermark word="Why" className="-top-6 left-1/2 -translate-x-1/2" />
+        <div className="relative mb-12 text-center">
           <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
             Why Tema Label
           </span>

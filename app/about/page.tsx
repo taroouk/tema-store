@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { PageHero } from "@/components/common/page-hero";
 
 import { Container } from "@/components/common/container";
 import { Section } from "@/components/common/section";
@@ -49,26 +50,18 @@ const values = [
 export default function AboutPage() {
   return (
     <>
-      <Section className="py-16">
+      <Section className="py-10">
         <Container>
-          <div className="max-w-3xl">
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
-              Our Story
-            </span>
-
-            <h1
-              className="mt-4 text-5xl font-semibold tracking-tight md:text-6xl"
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              Timeless essentials, made to last.
-            </h1>
-
-            <p className="mt-6 text-lg leading-8 text-neutral-600">
-              Tema Label was born from a simple belief: that everyday clothing
-              deserves the same care as couture. We design quiet, considered
-              pieces meant to be worn for years, not seasons.
-            </p>
-          </div>
+          <PageHero
+            eyebrow="Our Story"
+            title="Timeless essentials, made to last."
+            word="Story"
+            color="#5a2a6e"
+          >
+            Tema Label was born from a simple belief: that everyday clothing
+            deserves the same care as couture. We design quiet, considered
+            pieces meant to be worn for years, not seasons.
+          </PageHero>
         </Container>
       </Section>
 
@@ -80,7 +73,7 @@ export default function AboutPage() {
               alt="Tema Label editorial"
               fill
               sizes="(min-width: 768px) 512px, 100vw"
-              className="object-cover"
+              className="object-contain"
             />
           </div>
         </Container>

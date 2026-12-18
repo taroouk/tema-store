@@ -3,17 +3,19 @@ import { ArrowRight } from "lucide-react";
 import { getProductsByBadge } from "@/lib/catalog";
 import { Container } from "@/components/common/container";
 import { Section } from "@/components/common/section";
-import { ProductGrid } from "@/components/product/product-grid";
+import { ProductPanels } from "@/components/home/product-panels";
+import { Watermark } from "@/components/common/watermark";
 import { Features } from "@/components/home/features";
 
 export async function NewArrivals() {
   const newArrivals = await getProductsByBadge("NEW", 8);
 
   return (
-    <Section className="pt-4 pb-20">
+    <Section className="overflow-x-clip pt-4 pb-20">
       <Container>
+        <Watermark word="New" className="-top-2 right-4" />
         {/* Header */}
-        <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="relative mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
               Just In
@@ -39,7 +41,11 @@ export async function NewArrivals() {
         </div>
 
         {/* Products */}
-        <ProductGrid products={newArrivals} />
+        <ProductPanels
+          products={newArrivals
+            .slice(0, 4)
+            .map((p) => ({ ...p, images: p.images.slice(0, 1) }))}
+        />
 
         {/* Features */}
         <div className="mt-16">

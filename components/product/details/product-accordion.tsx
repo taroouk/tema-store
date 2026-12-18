@@ -21,7 +21,9 @@ export function ProductAccordion({ product }: ProductAccordionProps) {
     {
       id: "description",
       title: "Description",
-      content: <p className="leading-8 text-neutral-600">{product.description}</p>,
+      content: (
+        <p className="leading-8 text-neutral-600">{product.description}</p>
+      ),
     },
     {
       id: "shipping",
@@ -29,31 +31,52 @@ export function ProductAccordion({ product }: ProductAccordionProps) {
       content: <ShippingInfo />,
     },
     ...(product.material
-      ? [{ id: "fabric", title: "Fabric & Material", content: <FabricDetails material={product.material} /> }]
+      ? [
+          {
+            id: "fabric",
+            title: "Fabric & Material",
+            content: <FabricDetails material={product.material} />,
+          },
+        ]
       : []),
     ...(product.careInstructions
-      ? [{ id: "care", title: "Care Instructions", content: <CareInstructions care={product.careInstructions} /> }]
+      ? [
+          {
+            id: "care",
+            title: "Care Instructions",
+            content: <CareInstructions care={product.careInstructions} />,
+          },
+        ]
       : []),
     {
       id: "returns",
       title: "Returns & Exchanges",
       content: (
         <p className="leading-8 text-neutral-600">
-          Returns and exchanges are accepted within 14 days provided the
-          product remains unworn and in its original condition. See our{" "}
-          <Link href="/returns" className="font-medium text-foreground underline underline-offset-4">Returns page</Link> for details.
+          Returns and exchanges are accepted within 14 days provided the product
+          remains unworn and in its original condition. See our{" "}
+          <Link
+            href="/returns"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Returns page
+          </Link>{" "}
+          for details.
         </p>
       ),
     },
   ];
 
   return (
-    <div className="mt-20 border-t border-neutral-200">
+    <div className="mb-6 mt-4 rounded-3xl border border-neutral-200 bg-surface px-6 md:px-10">
       {sections.map((section) => {
         const isOpen = open === section.id;
 
         return (
-          <div key={section.id} className="border-b border-neutral-200">
+          <div
+            key={section.id}
+            className="border-b border-neutral-200 last:border-b-0"
+          >
             <button
               type="button"
               onClick={() => setOpen(isOpen ? "" : section.id)}

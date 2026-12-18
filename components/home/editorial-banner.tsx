@@ -13,7 +13,9 @@ export function EditorialBanner() {
           <div className="order-2 flex flex-col justify-center p-8 md:p-12 xl:p-16 lg:order-1">
             <div className="mb-6 flex items-center gap-4">
               <span className="h-px w-10 bg-neutral-400" />
-              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">Winter 2026</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
+                Winter 2026
+              </span>
             </div>
 
             <h2
@@ -26,8 +28,8 @@ export function EditorialBanner() {
             </h2>
 
             <p className="mt-6 max-w-md leading-7 text-neutral-600">
-              Premium fabrics, timeless silhouettes and modern craftsmanship, designed to become part of your everyday
-              wardrobe.
+              Premium fabrics, timeless silhouettes and modern craftsmanship,
+              designed to become part of your everyday wardrobe.
             </p>
 
             <Link
@@ -46,7 +48,7 @@ export function EditorialBanner() {
               alt="Tema Label winter campaign"
               fill
               sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover object-[center_22%]"
+              className="object-contain"
             />
           </div>
         </div>

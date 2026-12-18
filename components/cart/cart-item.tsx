@@ -17,13 +17,9 @@ interface CartItemProps {
   };
 }
 
-export function CartItem({
-  item,
-}: CartItemProps) {
+export function CartItem({ item }: CartItemProps) {
   const products = useCatalog();
-  const product = products.find(
-    (product) => product.id === item.productId
-  );
+  const product = products.find((product) => product.id === item.productId);
 
   const increase = useCartStore((state) => state.increase);
 
@@ -42,20 +38,15 @@ export function CartItem({
           alt={product.images[0].alt}
           fill
           sizes="128px"
-          className="object-cover"
+          className="object-contain"
         />
       </div>
 
       <div className="flex flex-1 flex-col justify-between">
         <div>
-          <h2 className="text-xl font-medium">
-            {product.name}
-          </h2>
+          <h2 className="text-xl font-medium">{product.name}</h2>
 
-          <p className="mt-2 text-neutral-500">
-            Size: {item.size}
-          </p>
-
+          <p className="mt-2 text-neutral-500">Size: {item.size}</p>
 
           <p className="mt-4 text-lg font-semibold">
             EGP {priceForSize(product, item.size)}
@@ -65,22 +56,16 @@ export function CartItem({
         <div className="flex items-center justify-between">
           <div className="flex items-center rounded-full border">
             <button
-              onClick={() =>
-                decrease(item.productId, item.colorId, item.size)
-              }
+              onClick={() => decrease(item.productId, item.colorId, item.size)}
               className="flex h-11 w-11 items-center justify-center"
             >
               <Minus size={16} />
             </button>
 
-            <span className="w-10 text-center">
-              {item.quantity}
-            </span>
+            <span className="w-10 text-center">{item.quantity}</span>
 
             <button
-              onClick={() =>
-                increase(item.productId, item.colorId, item.size)
-              }
+              onClick={() => increase(item.productId, item.colorId, item.size)}
               className="flex h-11 w-11 items-center justify-center"
             >
               <Plus size={16} />
@@ -88,9 +73,7 @@ export function CartItem({
           </div>
 
           <button
-            onClick={() =>
-              remove(item.productId, item.colorId, item.size)
-            }
+            onClick={() => remove(item.productId, item.colorId, item.size)}
             className="text-neutral-500 transition hover:text-red-500"
           >
             <Trash2 size={20} />

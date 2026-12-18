@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { ProductGrid } from "@/components/product/product-grid";
+import { Watermark } from "@/components/common/watermark";
 import { Container } from "@/components/common/container";
 
 import { getRelatedProducts } from "@/lib/catalog";
@@ -11,9 +12,10 @@ export async function RelatedProducts({ product }: { product: Product }) {
   const related = await getRelatedProducts(product, 4);
 
   return (
-    <section className="border-t border-neutral-200 py-24">
+    <section className="relative overflow-x-clip py-24">
       <Container>
-        <div className="mb-12 flex items-end justify-between">
+        <Watermark word="More" className="-top-6 right-4" />
+        <div className="relative mb-12 flex items-end justify-between">
           <div>
             <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
               You May Also Like
@@ -34,7 +36,6 @@ export async function RelatedProducts({ product }: { product: Product }) {
             className="hidden items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] transition-all hover:gap-3 md:inline-flex"
           >
             View All
-
             <ArrowRight size={16} />
           </Link>
         </div>

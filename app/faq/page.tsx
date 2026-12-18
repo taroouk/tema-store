@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getFaqItems } from "@/lib/content";
 import { applyPlaceholders } from "@/lib/content/placeholders";
 import { getSettings } from "@/lib/settings";
+import { PageHero } from "@/components/common/page-hero";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -15,7 +16,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/faq" },
   openGraph: {
     title: "FAQ | Tema Label",
-    description: "Shipping, returns, orders, sizing, payments, and product care.",
+    description:
+      "Shipping, returns, orders, sizing, payments, and product care.",
     url: `${siteConfig.url}/faq`,
     siteName: siteConfig.name,
     type: "website",
@@ -44,20 +46,14 @@ export default async function FaqPage() {
         }}
       />
       <Container>
+        <PageHero
+          eyebrow="Support"
+          title="Frequently Asked Questions"
+          word="FAQ"
+          color="#1b2a4e"
+          className="mt-10"
+        />
         <div className="mx-auto max-w-3xl">
-          <div className="text-center">
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-500">
-              Support
-            </span>
-
-            <h1
-              className="mt-4 text-5xl font-semibold tracking-tight md:text-6xl"
-              style={{ fontFamily: "var(--font-heading)" }}
-            >
-              Frequently Asked Questions
-            </h1>
-          </div>
-
           <FaqAccordion items={faqs} className="mt-16" />
         </div>
       </Container>

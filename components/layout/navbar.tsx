@@ -16,7 +16,11 @@ import { useCartStore } from "@/stores/cart-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 
-const SearchOverlay = dynamic(() => import("@/components/search/search-overlay").then((m) => m.SearchOverlay), { ssr: false });
+const SearchOverlay = dynamic(
+  () =>
+    import("@/components/search/search-overlay").then((m) => m.SearchOverlay),
+  { ssr: false },
+);
 
 export function Navbar() {
   const products = useCatalog();
@@ -24,7 +28,7 @@ export function Navbar() {
   const [searchUsed, setSearchUsed] = useState(false);
 
   const itemCount = useCartStore((state) =>
-    state.items.reduce((total, item) => total + item.quantity, 0)
+    state.items.reduce((total, item) => total + item.quantity, 0),
   );
 
   const openCart = useUiStore((state) => state.openCart);
@@ -34,7 +38,7 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-surface/85 backdrop-blur-xl">
       <Container>
         <nav
-          className="grid h-14 grid-cols-3 items-center"
+          className="grid h-14 grid-cols-[1fr_auto_1fr] items-center"
           aria-label="Main Navigation"
         >
           {/* Left */}
@@ -64,12 +68,13 @@ export function Navbar() {
                 variant="black"
                 width={118}
                 height={34}
+                className="max-sm:!w-[92px]"
               />
             </Link>
           </div>
 
           {/* Right */}
-          <div className="flex items-center justify-end gap-4">
+          <div className="flex items-center justify-end gap-3 sm:gap-4">
             <button
               type="button"
               aria-label="Search"
@@ -130,7 +135,9 @@ export function Navbar() {
   return (
     <>
       {header}
-      {searchUsed && <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />}
+      {searchUsed && (
+        <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+      )}
     </>
   );
 }

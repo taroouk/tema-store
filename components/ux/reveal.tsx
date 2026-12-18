@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ElementType,
+  type ReactNode,
+} from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -25,9 +31,11 @@ export function Reveal({
 }: RevealProps) {
   const ref = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(prefersReducedMotion);
+  // Where the block left the viewport: it re-enters from that side, so scrolling up animates too.
+  const [from, setFrom] = useState<"down" | "up">("down");
 
   useEffect(() => {
-    if (visible) return;
+    if (prefersReducedMotion()) return;
 
     const node = ref.current;
 
@@ -37,20 +45,23 @@ export function Reveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           setVisible(true);
-          observer.disconnect();
+        } else {
+          setFrom(entry.boundingClientRect.top < 0 ? "up" : "down");
+          setVisible(false);
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -10% 0px" }
+      { threshold: 0.15, rootMargin: "0px 0px -10% 0px" },
     );
 
     observer.observe(node);
 
     return () => observer.disconnect();
-  }, [visible]);
+  }, []);
 
   return (
     <Component
       ref={ref}
+      data-from={from}
       className={cn("ux-reveal", visible && "is-visible", className)}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
     >
